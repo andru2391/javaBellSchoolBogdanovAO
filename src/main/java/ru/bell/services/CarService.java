@@ -26,7 +26,7 @@ public class CarService {
     public boolean addCar(Car newCar) {
         // Проверяем валидность VIN перед добавлением
         if(!isValidVIN(newCar.getVINNumber())){
-            System.out.println("Не удалось добавить машину, VIN не валиден");
+
             return false;
         }
 
@@ -70,13 +70,22 @@ public class CarService {
 
 
     public boolean isVINUnique(String vin) {
-        return cars.stream().noneMatch(car -> car.getVINNumber().equalsIgnoreCase(vin));
+        boolean isUnique = cars.stream().noneMatch(car -> car.getVINNumber().equalsIgnoreCase(vin));
+        if(isUnique) {
+            return true;
+        }
+        System.out.println("Ошибка! VIN не уникален!");
+        return false;
     }
 
     public static boolean isValidVIN(String vin) {
         String cleaned = vin.replaceAll("[\\s-]", "");
         String VINRegex = "[A-HJ-NPR-Z0-9]{17}";
-        return cleaned.matches(VINRegex);
+        if(cleaned.matches(VINRegex)) {
+            return true;
+        }
+        System.out.println("VIN не валиден!");
+        return false;
     }
 
 

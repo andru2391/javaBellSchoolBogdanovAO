@@ -106,6 +106,14 @@ public class LeasingManager {
         try {
             System.out.print("VIN номер (17 символов): ");
             String vin = scanner.nextLine();
+            if (!carService.isVINUnique(vin)) {
+                return;
+            }
+            if (!CarService.isValidVIN(vin)) {
+                return;
+            }
+
+
 
             System.out.print("Марка: ");
             String brand = scanner.nextLine();
@@ -139,7 +147,13 @@ public class LeasingManager {
         System.out.print("Введите модель: ");
         String model = scanner.nextLine();
         System.out.print("Введите год выпуска: ");
-        int year = Integer.parseInt(scanner.nextLine());
+        int year;
+        try {
+            year = Integer.parseInt(scanner.nextLine());
+        } catch (NumberFormatException e) {
+            System.out.println("Введен неправильный год! Попробуйте еще раз!");
+            return;
+        }
         List<Car> cars = carService.findCarsByCriteria(brand, model, year);
         if (cars != null) {
             System.out.println("Найдены автомобили: " );
@@ -200,14 +214,18 @@ public class LeasingManager {
         try {
             System.out.print("Номер паспорта (10 цифр): ");
             String passport = scanner.nextLine();
+            if(clientService.isValidPassport(passport) ||  clientService.isPassportUnique(passport)){
+                return;
+            }
 
             System.out.print("ФИО: ");
             String fullName = scanner.nextLine();
 
             System.out.print("Телефон (+7...): ");
             String phone = scanner.nextLine();
-
-
+            if(clientService.isValidPhone(phone)){
+                return;
+            }
             Client client = new Client(passport, fullName, phone);
             if (clientService.addClient(client)) {
                 System.out.println("Клиент добавлен успешно!");
