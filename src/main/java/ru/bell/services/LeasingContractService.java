@@ -16,41 +16,111 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
 
 public class LeasingContractService {
     private static final String CONTRACTS_JSON_FILE = "contracts.json";
-    private List<LeasingContract> contracts;
+    private CopyOnWriteArrayList<LeasingContract> contracts;
     private int nextContractNumber = 1;
     private final CarService carService;
     private final ClientService clientService;
     private final ObjectMapper objectMapper;
 
-    public LeasingContractService(CarService carService, ClientService clientService) {
+    // Флаг для отслеживания загрузки
+    private volatile boolean isLoading = false;
+    // Executor для фоновой загрузки
+    private final ExecutorService executor;
+
+    public LeasingContractService(CarService carService, ClientService clientService, ExecutorService sharedExecutor) {
         this.carService = carService;
         this.clientService = clientService;
+        this.executor = sharedExecutor;
+
         this.objectMapper = new ObjectMapper();
         objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
-        this.contracts = loadContractsFromFile();
-        this.nextContractNumber = findNextContractNumber();
+        this.contracts = new CopyOnWriteArrayList<>();
+
+        waitForDependenciesAndLoad();
+
     }
 
-    private List<LeasingContract> loadContractsFromFile() {
-        File file = new File(CONTRACTS_JSON_FILE);
-        if (!file.exists() || file.length() == 0) {
-            return new ArrayList<>();
-        }
 
-        try {
-            LeasingContract[] contractsArray = objectMapper.readValue(file, LeasingContract[].class);
-            if (contractsArray != null) {
-                return new ArrayList<>(Arrays.asList(contractsArray));
+
+    private void loadContractsFromFileAsync() {
+        isLoading = true;
+
+        executor.execute(() -> {
+            try {
+                System.out.println("Загрузка договоров начата в потоке: " +
+                        Thread.currentThread().getName());
+
+                File file = new File(CONTRACTS_JSON_FILE);
+                if (!file.exists() || file.length() == 0) {
+                    contracts = new CopyOnWriteArrayList<>();
+                    nextContractNumber = 1; // ← Только если файл пустой!
+                    System.out.println("Файл договоров не существует или пуст.");
+                    isLoading = false;
+                    return;
+                }
+
+                LeasingContract[] contractsArray = objectMapper.readValue(file, LeasingContract[].class);
+                if (contractsArray != null) {
+                    contracts = new CopyOnWriteArrayList<>(Arrays.asList(contractsArray));
+                    nextContractNumber = findNextContractNumber(); // ← Вычисляем после загрузки
+                    System.out.println("Договоры загружены! Договоров: " + contractsArray.length);
+                } else {
+                    contracts = new CopyOnWriteArrayList<>();
+                    nextContractNumber = 1; // ← Только если массив null
+                }
+
+            } catch (IOException e) {
+                System.out.println("Ошибка при загрузке договоров: " + e.getMessage());
+                contracts = new CopyOnWriteArrayList<>();
+                nextContractNumber = 1; // ← При ошибке начинаем с 1
+            } finally {
+                isLoading = false;
             }
-        } catch (IOException e) {
-            System.out.println("Ошибка при загрузке договоров: " + e.getMessage());
+        });
+    }
+
+    // Проверка статуса загрузки с выводом сообщения
+    public boolean isLoading() {
+        if (isLoading) {
+            System.out.println("Данные договоров еще загружаются, пожалуйста, подождите...");
+            return true;
         }
-        return new ArrayList<>();
+        return false;
+    }
+
+
+
+    private void waitForDependenciesAndLoad() {
+        executor.execute(() -> {
+            try {
+                System.out.println("Ожидание загрузки автомобилей и клиентов...");
+
+                // Ждем завершения загрузки автомобилей
+                while (carService.getLoadStatus()) {
+                    Thread.sleep(100);
+                }
+
+                // Ждем завершения загрузки клиентов
+                while (clientService.getLoadStatus()) {
+                    Thread.sleep(100);
+                }
+                loadContractsFromFileAsync();
+                System.out.println("Зависимые сервисы загружены, начинаю загрузку контрактов...");
+
+
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                System.out.println("Прервано ожидание загрузки зависимостей");
+            }
+        });
     }
 
     private int findNextContractNumber() {
@@ -74,7 +144,26 @@ public class LeasingContractService {
         return maxNumber + 1;
     }
 
-    private boolean saveContractsToFile() {
+
+    private List<LeasingContract> loadContractsFromJsonFile() {
+        File file = new File(CONTRACTS_JSON_FILE);
+        if (!file.exists() || file.length() == 0) {
+            return new ArrayList<>();
+        }
+
+        try {
+            LeasingContract[] contractsArray = objectMapper.readValue(file, LeasingContract[].class);
+            if (contractsArray != null) {
+                return new ArrayList<>(Arrays.asList(contractsArray));
+            }
+        } catch (IOException e) {
+            System.out.println("Ошибка при загрузке договоров: " + e.getMessage());
+        }
+        return new ArrayList<>();
+    }
+
+
+    private boolean saveContractsToJsonFile() {
         try {
             objectMapper.writeValue(new File(CONTRACTS_JSON_FILE), contracts);
             return true;
@@ -84,9 +173,24 @@ public class LeasingContractService {
         }
     }
 
+    private Future<Boolean> saveContractsToJsonFileAsync() {
+        return executor.submit(() -> {
+            try {
+                objectMapper.writeValue(new File(CONTRACTS_JSON_FILE), contracts);
+                return true;
+            } catch (IOException e) {
+                System.out.println("Ошибка при сохранении договоров: " + e.getMessage());
+                return false;
+            }
+        });
+    }
+
     public LeasingContract createContract(String clientPassport, String carVIN,
                                           BigDecimal initialPayment, int contractDuration,
                                           int interestRate) {
+        if (isLoading()) {
+            return null;
+        }
         Client client = clientService.findClientByPassport(clientPassport);
         Car car = carService.findCarByVin(carVIN);
 
@@ -102,20 +206,26 @@ public class LeasingContractService {
         contract.generatePaymentSchedule();
 
         car.setStatus(CarStatus.LEASED);
-        carService.saveCarsToJsonFile();
+        carService.saveCarsToJsonFileAsync();
 
         contracts.add(contract);
-        saveContractsToFile();
+        saveContractsToJsonFileAsync();
         return contract;
     }
 
     public List<LeasingContract> getActiveContracts() {
+        if (isLoading()) {
+            return new ArrayList<>();
+        }
         return contracts.stream()
                 .filter(contract -> contract.getContractStatus() == ContractStatus.ACTIVE)
                 .collect(Collectors.toList());
     }
 
     public void displayActiveContracts() {
+        if (isLoading()) {
+            return;
+        }
         List<LeasingContract> activeContracts = getActiveContracts();
 
         if (activeContracts.isEmpty()) {
@@ -135,6 +245,9 @@ public class LeasingContractService {
     }
 
     public LeasingContract getContractByNumber(String contractNumber) {
+        if (isLoading()) {
+            return null;
+        }
         return contracts.stream()
                 .filter(contract -> contract.getContractNumber().equals(contractNumber))
                 .findFirst()
@@ -142,6 +255,9 @@ public class LeasingContractService {
     }
 
     public void displayContractDetails(String contractNumber) {
+        if (isLoading()) {
+            return;
+        }
         LeasingContract contract = getContractByNumber(contractNumber);
         if (contract == null) {
             System.out.println("Договор не найден");
@@ -180,12 +296,18 @@ public class LeasingContractService {
     }
 
     public List<LeasingContract> getClientContracts(String clientPassport) {
+        if (isLoading()) {
+            return new ArrayList<>();
+        }
         return contracts.stream()
                 .filter(contract -> contract.getClient().getPassportNumber().equals(clientPassport))
                 .collect(Collectors.toList());
     }
 
-    public static void showContracts(List<LeasingContract> contractList){
+    public void showContracts(List<LeasingContract> contractList){
+        if (isLoading()) {
+            return;
+        }
         for (LeasingContract contract : contractList){
             System.out.println(contract);
         }

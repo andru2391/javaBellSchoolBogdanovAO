@@ -12,6 +12,9 @@ import ru.bell.services.PaymentService;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Scanner;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public class LeasingManager {
     private final CarService carService;
@@ -19,13 +22,28 @@ public class LeasingManager {
     private final LeasingContractService contractService;
     private final PaymentService paymentService;
     private final Scanner scanner;
+    private final ExecutorService sharedExecutor;
 
     public LeasingManager() {
-        this.carService = new CarService();
-        this.clientService = new ClientService();
-        this.contractService = new LeasingContractService(carService, clientService);
-        this.paymentService = new PaymentService(contractService);
+        this.sharedExecutor = Executors.newFixedThreadPool(5);
+        this.carService = new CarService(sharedExecutor);
+        this.clientService = new ClientService(sharedExecutor);
+        this.contractService = new LeasingContractService(carService, clientService, sharedExecutor);
+        this.paymentService = new PaymentService(contractService, sharedExecutor);
         this.scanner = new Scanner(System.in);
+    }
+
+
+    public void shutdown() {
+        sharedExecutor.shutdown();
+        try {
+            if (!sharedExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
+                sharedExecutor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            sharedExecutor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
     }
 
     public void startApplication() {
@@ -103,33 +121,27 @@ public class LeasingManager {
     }
 
     private void addCar() {
-        try {
-            System.out.print("VIN номер (17 символов): ");
-            String vin = scanner.nextLine();
+        System.out.print("VIN номер (17 символов): ");
+        String vin = scanner.nextLine();
 
-            System.out.print("Марка: ");
-            String brand = scanner.nextLine();
+        System.out.print("Марка: ");
+        String brand = scanner.nextLine();
 
-            System.out.print("Модель: ");
-            String model = scanner.nextLine();
+        System.out.print("Модель: ");
+        String model = scanner.nextLine();
 
-            System.out.print("Год выпуска: ");
-            int year = Integer.parseInt(scanner.nextLine());
+        System.out.print("Год выпуска: ");
+        int year = Integer.parseInt(scanner.nextLine());
 
-            System.out.print("Стоимость: ");
-            BigDecimal price = new BigDecimal(scanner.nextLine());
+        System.out.print("Стоимость: ");
+        BigDecimal price = new BigDecimal(scanner.nextLine());
 
-            Car car = new Car(vin, brand, model, year, price, CarStatus.AVAILABLE);
-            if (carService.addCar(car)) {
-                System.out.println("Автомобиль добавлен успешно!");
-            }
-        } catch (Exception e) {
-            System.out.println("Ошибка: " + e.getMessage());
-        }
+        Car car = new Car(vin, brand, model, year, price, CarStatus.AVAILABLE);
+        carService.addCar(car);
     }
 
     private void displayAllCars() {
-        CarService.showCars(carService.getAllCars());
+        carService.displayAllCars();
 
     }
 
@@ -197,24 +209,18 @@ public class LeasingManager {
     }
 
     private void addClient() {
-        try {
-            System.out.print("Номер паспорта (10 цифр): ");
-            String passport = scanner.nextLine();
+        System.out.print("Номер паспорта (10 цифр): ");
+        String passport = scanner.nextLine();
 
-            System.out.print("ФИО: ");
-            String fullName = scanner.nextLine();
+        System.out.print("ФИО: ");
+        String fullName = scanner.nextLine();
 
-            System.out.print("Телефон (+7...): ");
-            String phone = scanner.nextLine();
+        System.out.print("Телефон (+7...): ");
+        String phone = scanner.nextLine();
 
 
-            Client client = new Client(passport, fullName, phone);
-            if (clientService.addClient(client)) {
-                System.out.println("Клиент добавлен успешно!");
-            }
-        } catch (Exception e) {
-            System.out.println("Ошибка: " + e.getMessage());
-        }
+        Client client = new Client(passport, fullName, phone);
+        clientService.addClient(client);
     }
 
     private void displayAllClients() {
@@ -281,27 +287,23 @@ public class LeasingManager {
     }
 
     private void createContract() {
-        try {
-            System.out.print("Введите паспорт клиента: ");
-            String passport = scanner.nextLine();
+        System.out.print("Введите паспорт клиента: ");
+        String passport = scanner.nextLine();
 
-            System.out.print("Введите VIN автомобиля: ");
-            String vin = scanner.nextLine();
+        System.out.print("Введите VIN автомобиля: ");
+        String vin = scanner.nextLine();
 
-            System.out.print("Введите первоначальный взнос: ");
-            BigDecimal initialPayment = new BigDecimal(scanner.nextLine());
+        System.out.print("Введите первоначальный взнос: ");
+        BigDecimal initialPayment = new BigDecimal(scanner.nextLine());
 
-            System.out.print("Введите срок договора (мес.): ");
-            int duration = Integer.parseInt(scanner.nextLine());
+        System.out.print("Введите срок договора (мес.): ");
+        int duration = Integer.parseInt(scanner.nextLine());
 
-            System.out.print("Введите процентную ставку: ");
-            int interestRate = Integer.parseInt(scanner.nextLine());
+        System.out.print("Введите процентную ставку: ");
+        int interestRate = Integer.parseInt(scanner.nextLine());
 
-            LeasingContract contract = contractService.createContract(passport, vin, initialPayment, duration, interestRate);
-            System.out.println("Договор создан: " + contract.getContractNumber());
-        } catch (Exception e) {
-            System.out.println("Ошибка: " + e.getMessage());
-        }
+        LeasingContract contract = contractService.createContract(passport, vin, initialPayment, duration, interestRate);
+        System.out.println("Договор создан: " + contract.getContractNumber());
     }
 
     private void viewContractDetails() {
@@ -314,7 +316,7 @@ public class LeasingManager {
         System.out.print("Введите паспорт клиента: ");
         String passport = scanner.nextLine();
         List<LeasingContract> contractList = contractService.getClientContracts(passport);
-        LeasingContractService.showContracts(contractList);
+        contractService.showContracts(contractList);
     }
 
     // ==================== УПРАВЛЕНИЕ ПЛАТЕЖАМИ ====================
@@ -344,20 +346,16 @@ public class LeasingManager {
     }
 
     private void registerPayment() {
-        try {
-            System.out.print("Введите номер договора: ");
-            String contractNumber = scanner.nextLine();
+        System.out.print("Введите номер договора: ");
+        String contractNumber = scanner.nextLine();
 
-            System.out.print("Введите номер платежа: ");
-            int paymentNumber = Integer.parseInt(scanner.nextLine());
+        System.out.print("Введите номер платежа: ");
+        int paymentNumber = Integer.parseInt(scanner.nextLine());
 
-            System.out.print("Введите сумму платежа: ");
-            BigDecimal amount = new BigDecimal(scanner.nextLine());
+        System.out.print("Введите сумму платежа: ");
+        BigDecimal amount = new BigDecimal(scanner.nextLine());
 
-            paymentService.registerPayment(contractNumber, paymentNumber, amount);
-        } catch (Exception e) {
-            System.out.println("Ошибка: " + e.getMessage());
-        }
+        paymentService.registerPayment(contractNumber, paymentNumber, amount);
     }
 
     private void showPendingPayments() {

@@ -20,6 +20,8 @@ public class LeasingContract {
     private ContractStatus contractStatus;
     private ArrayList<Payment> paymentSchedule;
 
+    private final Object statusLock = new Object();
+
     public LeasingContract() {
     }
 
@@ -56,13 +58,8 @@ public class LeasingContract {
         BigDecimal onePlusRate = BigDecimal.ONE.add(monthlyRate);
         BigDecimal temp = onePlusRate.pow(contractDuration);
 
-        // coefficient = (monthlyRate * temp) / (temp - 1)
-        BigDecimal numerator = monthlyRate.multiply(temp);
-        BigDecimal denominator = temp.subtract(BigDecimal.ONE);
-        BigDecimal coefficient = numerator.divide(denominator, 10, BigDecimal.ROUND_HALF_UP);
-
-        BigDecimal monthlyPayment = financingAmount.multiply(coefficient)
-                .setScale(2, BigDecimal.ROUND_HALF_UP);
+        BigDecimal divider = temp.subtract(BigDecimal.ONE);
+        BigDecimal monthlyPayment = financingAmount.multiply(monthlyRate).divide(divider, 10, BigDecimal.ROUND_HALF_UP);
 
         for (int i = 1; i <= contractDuration; i++) {
             Payment payment = new Payment(i, monthlyPayment);
@@ -137,11 +134,15 @@ public class LeasingContract {
     }
 
     public ContractStatus getContractStatus() {
-        return contractStatus;
+        synchronized (statusLock) {
+            return contractStatus;
+        }
     }
 
     public void setContractStatus(ContractStatus contractStatus) {
-        this.contractStatus = contractStatus;
+        synchronized (statusLock) {
+            this.contractStatus = contractStatus;
+        }
     }
 
     public ArrayList<Payment> getPaymentSchedule() {

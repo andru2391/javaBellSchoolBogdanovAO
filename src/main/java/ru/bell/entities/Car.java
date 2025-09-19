@@ -16,6 +16,8 @@ public class Car {
     private BigDecimal price;
     private CarStatus status;
 
+    private final Object statusLock = new Object();
+
     @JsonCreator
     public Car(@JsonProperty("vin") String VINNumber,
                @JsonProperty("brand") String brand,
@@ -72,11 +74,15 @@ public class Car {
     }
 
     public CarStatus getStatus() {
-        return status;
+        synchronized (statusLock) {
+            return this.status;
+        }
     }
 
     public void setStatus(CarStatus status) {
-        this.status = status;
+        synchronized (statusLock) {
+            this.status = status;
+        }
     }
 
 

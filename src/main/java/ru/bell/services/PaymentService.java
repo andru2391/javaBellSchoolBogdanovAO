@@ -6,48 +6,55 @@ import ru.bell.entities.enums.ContractStatus;
 import ru.bell.entities.enums.PaymentStatus;
 
 import java.math.BigDecimal;
+import java.util.concurrent.ExecutorService;
 
 public class PaymentService {
     private final LeasingContractService contractService;
+    private final ExecutorService executor;
 
-    public PaymentService(LeasingContractService contractService) {
+    public PaymentService(LeasingContractService contractService, ExecutorService sharedExecutor) {
+        this.executor = sharedExecutor;
         this.contractService = contractService;
     }
 
     // Регистрация платежа
-    public boolean registerPayment(String contractNumber, int paymentNumber, BigDecimal paidAmount) {
+    public void registerPayment(String contractNumber, int paymentNumber, BigDecimal paidAmount) {
         LeasingContract contract = contractService.getContractByNumber(contractNumber);
         if (contract == null) {
             System.out.println("Договор не найден!");
-            return false;
+            return;
         }
 
         Payment payment = contract.getPayment(paymentNumber);
         if (payment == null) {
             System.out.println("Платеж с таким номером не найден!");
-            return false;
+            return;
         }
+
 
         if (payment.getStatus() == PaymentStatus.PAID) {
             System.out.println("Этот платеж уже оплачен!");
-            return false;
+            return;
         }
 
-        // Система проверяет соответствие суммы
-        if (!contract.isPaymentAmountValid(paymentNumber, paidAmount)) {
-            System.out.println("Ошибка: Сумма платежа не соответствует требуемой!");
-            System.out.println("Требуется: " + payment.getPaymentSum() + " ₽");
-            System.out.println("Оплачено: " + paidAmount + " ₽");
-            return false;
-        }
+        executor.execute(() -> {
+            // Система проверяет соответствие суммы
+            if (!contract.isPaymentAmountValid(paymentNumber, paidAmount)) {
+                System.out.println("Ошибка: Сумма платежа не соответствует требуемой!");
+                System.out.println("Требуется: " + payment.getPaymentSum() + " ₽");
+                System.out.println("Оплачено: " + paidAmount + " ₽");
+                return;
+            }
 
-        // Обновляем статус платежа
-        payment.setStatus(PaymentStatus.PAID);
-        System.out.println("Платеж успешно зарегистрирован!");
+            // Обновляем статус платежа
+            payment.setStatus(PaymentStatus.PAID);
+            System.out.println("Платеж успешно зарегистрирован!");
 
-        // Проверяем, все ли платежи оплачены
-        checkIfContractCompleted(contract);
-        return true;
+            // Проверяем, все ли платежи оплачены
+            checkIfContractCompleted(contract);
+
+            return;
+        });
     }
 
     // Метод для получения информации о платежах

@@ -12,6 +12,7 @@ public class Payment {
     private int paymentNumber;
     private BigDecimal paymentSum;
     private PaymentStatus status;
+    private final Object statusLock = new Object();
 
     public Payment() {
     }
@@ -39,10 +40,14 @@ public class Payment {
     }
 
     public PaymentStatus getStatus() {
-        return status;
+        synchronized (statusLock) {
+            return status;
+        }
     }
     public void setStatus(PaymentStatus status) {
-        this.status = status;
+        synchronized (statusLock) {
+            this.status = status;
+        }
     }
 
 

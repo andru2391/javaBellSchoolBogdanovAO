@@ -7,22 +7,83 @@ import ru.bell.entities.Client;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
 public class ClientService {
     private static final String CLIENTS_JSON_FILE = "clients.json";
-    private List<Client> clients;
+    private CopyOnWriteArrayList<Client> clients;
     private final ObjectMapper objectMapper;
 
-    public ClientService() {
+    // Флаг для отслеживания загрузки
+    private volatile boolean isLoading = false;
+    // Executor для фоновой загрузки
+    private final ExecutorService executor;
+
+    public ClientService(ExecutorService sharedExecutor) {
+        this.executor = sharedExecutor;
         this.objectMapper = new ObjectMapper();
         objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
-        this.clients = loadClientsJSONFromFile();
+        loadClientsFromJsonFileAsync();
+    }
+
+
+    private void loadClientsFromJsonFileAsync() {
+        isLoading = true;
+
+        executor.execute(() -> {
+            try {
+                System.out.println("Загрузка клиентов начата в потоке: " +
+                        Thread.currentThread().getName());
+
+                File file = new File(CLIENTS_JSON_FILE);
+                if (!file.exists() || file.length() == 0) {
+                    clients = new CopyOnWriteArrayList<>();
+                    System.out.println("Файл клиентов не существует или пуст.");
+                    isLoading = false;
+                    return;
+                }
+
+                Client[] clientsArray = objectMapper.readValue(file, Client[].class);
+                if (clientsArray != null) {
+                    clients = new CopyOnWriteArrayList<>(Arrays.asList(clientsArray));
+                    System.out.println("Клиенты загружены! Клиентов: " + clients.size());
+                } else {
+                    clients = new CopyOnWriteArrayList<>();
+                }
+
+            } catch (IOException e) {
+                System.out.println("Ошибка при загрузке клиентов: " + e.getMessage());
+                clients = new CopyOnWriteArrayList<>();
+            } finally {
+                isLoading = false;
+            }
+        });
+    }
+
+    public boolean getLoadStatus(){
+        return isLoading;
+    }
+
+    // Проверка статуса загрузки с выводом сообщения
+    private boolean isLoading() {
+        if (isLoading) {
+            System.out.println("Данные клиентов еще загружаются, пожалуйста, подождите...");
+            return true;
+        }
+        return false;
     }
 
     // Добавить нового клиента
     public boolean addClient(Client client) {
+        if (isLoading()) {
+            return false;
+        }
+
         if (client == null) {
             throw new IllegalArgumentException("Клиент не может быть null");
         }
@@ -46,15 +107,20 @@ public class ClientService {
         }
 
         clients.add(client);
-        boolean saved = saveClientsToJSONFile();
-        if (saved) {
-            System.out.println("Клиент успешно добавлен: " + client.getFullName());
+        try {
+            boolean saved = saveClientsToJSONFileAsync().get();
+            if (saved) {
+                System.out.println("Клиент успешно добавлен: " + client.getFullName());
+                return true;
+            }
+            return false;
+        } catch (Exception e) {
+            return false;
         }
-        return saved;
     }
 
     // Проверка существования паспорта
-    public boolean isPassportExists(String passportNumber) {
+    private boolean isPassportExists(String passportNumber) {
         return clients.stream()
                 .anyMatch(client -> client.getPassportNumber().equals(passportNumber));
     }
@@ -75,6 +141,10 @@ public class ClientService {
 
     // Просмотреть список клиентов
     public void displayAllClients() {
+        if (isLoading()) {
+            return;
+        }
+
         if (clients.isEmpty()) {
             System.out.println("Список клиентов пуст");
             return;
@@ -93,6 +163,10 @@ public class ClientService {
 
     // Найти клиента по ФИО
     public List<Client> findClientsByName(String searchTerm) {
+        if (isLoading()) {
+            return new ArrayList<>();
+        }
+
         if (searchTerm == null || searchTerm.trim().isEmpty()) {
             return new ArrayList<>();
         }
@@ -105,7 +179,13 @@ public class ClientService {
 
     // Найти клиента по паспорту
     public Client findClientByPassport(String passportNumber) {
-        if (passportNumber == null) return null;
+        if (isLoading()) {
+            return null;
+        }
+
+        if (passportNumber == null) {
+            return null;
+        }
         String cleaned = passportNumber.replaceAll("[\\s-]", "");
 
         return clients.stream()
@@ -132,6 +212,19 @@ public class ClientService {
         return new ArrayList<>();
     }
 
+
+    public Future<Boolean> saveClientsToJSONFileAsync() {
+        return executor.submit(() -> {
+            try {
+                objectMapper.writeValue(new File(CLIENTS_JSON_FILE), clients);
+                return true;
+            } catch (IOException e) {
+                System.out.println("Ошибка при сохранении клиентов: " + e.getMessage());
+                return false;
+            }
+        });
+    }
+
     private boolean saveClientsToJSONFile() {
         try {
             objectMapper.writeValue(new File(CLIENTS_JSON_FILE), clients);
@@ -141,6 +234,8 @@ public class ClientService {
             return false;
         }
     }
+
+
 
 
 }
