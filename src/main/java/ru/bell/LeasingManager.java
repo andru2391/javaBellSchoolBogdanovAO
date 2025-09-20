@@ -214,7 +214,7 @@ public class LeasingManager {
         try {
             System.out.print("Номер паспорта (10 цифр): ");
             String passport = scanner.nextLine();
-            if(clientService.isValidPassport(passport) ||  clientService.isPassportUnique(passport)){
+            if(!clientService.isValidPassport(passport) ||  !clientService.isPassportUnique(passport)){
                 return;
             }
 
@@ -223,7 +223,7 @@ public class LeasingManager {
 
             System.out.print("Телефон (+7...): ");
             String phone = scanner.nextLine();
-            if(clientService.isValidPhone(phone)){
+            if(!clientService.isValidPhone(phone)){
                 return;
             }
             Client client = new Client(passport, fullName, phone);
