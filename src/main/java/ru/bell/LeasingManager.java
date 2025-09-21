@@ -123,6 +123,12 @@ public class LeasingManager {
     private void addCar() {
         System.out.print("VIN номер (17 символов): ");
         String vin = scanner.nextLine();
+        if (!carService.isVINUnique(vin)) {
+            return;
+        }
+        if (!CarService.isValidVIN(vin)) {
+            return;
+        }
 
         System.out.print("Марка: ");
         String brand = scanner.nextLine();
@@ -131,7 +137,13 @@ public class LeasingManager {
         String model = scanner.nextLine();
 
         System.out.print("Год выпуска: ");
-        int year = Integer.parseInt(scanner.nextLine());
+        int year;
+        try {
+            year = Integer.parseInt(scanner.nextLine());
+        } catch (NumberFormatException e) {
+            System.out.println("Введен неправильный год! Попробуйте еще раз!");
+            return;
+        }
 
         System.out.print("Стоимость: ");
         BigDecimal price = new BigDecimal(scanner.nextLine());
@@ -211,12 +223,18 @@ public class LeasingManager {
     private void addClient() {
         System.out.print("Номер паспорта (10 цифр): ");
         String passport = scanner.nextLine();
+        if(!clientService.isValidPassport(passport) ||  !clientService.isPassportUnique(passport)){
+            return;
+        }
 
         System.out.print("ФИО: ");
         String fullName = scanner.nextLine();
 
         System.out.print("Телефон (+7...): ");
         String phone = scanner.nextLine();
+        if(clientService.isValidPhone(phone)){
+            return;
+        }
 
 
         Client client = new Client(passport, fullName, phone);

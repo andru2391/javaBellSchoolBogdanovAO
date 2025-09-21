@@ -88,24 +88,6 @@ public class ClientService {
             throw new IllegalArgumentException("Клиент не может быть null");
         }
 
-        // Проверяем валидность паспорта
-        if (!isValidPassport(client.getPassportNumber())) {
-            System.out.println("Ошибка: Неверный формат паспорта");
-            return false;
-        }
-
-        // Проверяем уникальность паспорта
-        if (isPassportExists(client.getPassportNumber())) {
-            System.out.println("Ошибка: Клиент с паспортом " + client.getPassportNumber() + " уже существует");
-            return false;
-        }
-
-        // Проверяем валидность телефона
-        if (!isValidPhone(client.getTelephoneNumber())) {
-            System.out.println("Ошибка: Неверный формат телефона");
-            return false;
-        }
-
         clients.add(client);
         try {
             boolean saved = saveClientsToJSONFileAsync().get();
@@ -119,24 +101,40 @@ public class ClientService {
         }
     }
 
-    // Проверка существования паспорта
-    private boolean isPassportExists(String passportNumber) {
-        return clients.stream()
-                .anyMatch(client -> client.getPassportNumber().equals(passportNumber));
+
+    // Проверка уникальности паспорта
+    public boolean isPassportUnique(String passportNumber) {
+        boolean unique = clients.stream()
+                .noneMatch(client -> client.getPassportNumber().equals(passportNumber));
+        if (unique) {
+            return true;
+        }
+        System.out.println("Ошибка! Паспорт не уникален!");
+        return false;
     }
 
     // Валидация паспорта
-    private boolean isValidPassport(String passportNumber) {
+    public boolean isValidPassport(String passportNumber) {
         if (passportNumber == null) return false;
         String cleaned = passportNumber.replaceAll("[\\s-]", "");
-        return cleaned.matches("[0-9]{10}");
+        boolean valid = cleaned.matches("[0-9]{10}");
+        if (valid) {
+            return true;
+        }
+        System.out.println("Ошибка! Паспорт не валиден!");
+        return false;
     }
 
     // Валидация телефона
-    private boolean isValidPhone(String phone) {
+    public boolean isValidPhone(String phone) {
         if (phone == null) return false;
         String cleaned = phone.replaceAll("[\\s()\\-]", "");
-        return cleaned.matches("\\+\\d{1,3}\\d{10}");
+        boolean valid = cleaned.matches("\\+\\d{1,3}\\d{10}");
+        if (valid) {
+            return true;
+        }
+        System.out.println("Ошибка! Телефон не валиден!");
+        return false;
     }
 
     // Просмотреть список клиентов
