@@ -1,10 +1,10 @@
-package ru.bell.entities;
+package ru.bell.model;
 //●	Car - автомобиль
 //○	Поля: VIN, марка, модель, год выпуска, стоимость, статус (доступен/в лизинге)
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import ru.bell.entities.enums.CarStatus;
+import ru.bell.model.enums.CarStatus;
 
 import java.math.BigDecimal;
 

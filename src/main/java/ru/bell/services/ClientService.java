@@ -2,7 +2,7 @@ package ru.bell.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import ru.bell.entities.Client;
+import ru.bell.model.Client;
 
 import java.io.File;
 import java.io.IOException;

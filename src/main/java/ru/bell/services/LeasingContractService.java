@@ -2,13 +2,13 @@ package ru.bell.services;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import ru.bell.entities.Car;
-import ru.bell.entities.Client;
-import ru.bell.entities.LeasingContract;
-import ru.bell.entities.Payment;
-import ru.bell.entities.enums.CarStatus;
-import ru.bell.entities.enums.ContractStatus;
-import ru.bell.entities.enums.PaymentStatus;
+import ru.bell.model.Car;
+import ru.bell.model.Client;
+import ru.bell.model.LeasingContract;
+import ru.bell.model.Payment;
+import ru.bell.model.enums.CarStatus;
+import ru.bell.model.enums.ContractStatus;
+import ru.bell.model.enums.PaymentStatus;
 
 import java.io.File;
 import java.io.IOException;

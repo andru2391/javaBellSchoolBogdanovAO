@@ -1,4 +1,4 @@
-package ru.bell.entities.enums;
+package ru.bell.model.enums;
 
 public enum PaymentStatus {
     PAID,

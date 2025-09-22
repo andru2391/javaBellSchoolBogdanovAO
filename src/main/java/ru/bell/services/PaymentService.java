@@ -1,9 +1,9 @@
 package ru.bell.services;
 
-import ru.bell.entities.LeasingContract;
-import ru.bell.entities.Payment;
-import ru.bell.entities.enums.ContractStatus;
-import ru.bell.entities.enums.PaymentStatus;
+import ru.bell.model.LeasingContract;
+import ru.bell.model.Payment;
+import ru.bell.model.enums.ContractStatus;
+import ru.bell.model.enums.PaymentStatus;
 
 import java.math.BigDecimal;
 

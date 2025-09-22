@@ -1,10 +1,9 @@
-package ru.bell.entities;
+package ru.bell.model;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import ru.bell.entities.enums.ContractStatus;
-import ru.bell.entities.enums.PaymentStatus;
+import ru.bell.model.enums.ContractStatus;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;

@@ -1,4 +1,4 @@
-package ru.bell.entities;
+package ru.bell.model;
 //●	Client - клиент
 //○	Поля: ID, ФИО, номер паспорта, телефон
 

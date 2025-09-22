@@ -1,9 +1,9 @@
 package ru.bell;
 
-import ru.bell.entities.Car;
-import ru.bell.entities.Client;
-import ru.bell.entities.LeasingContract;
-import ru.bell.entities.enums.CarStatus;
+import ru.bell.model.Car;
+import ru.bell.model.Client;
+import ru.bell.model.LeasingContract;
+import ru.bell.model.enums.CarStatus;
 import ru.bell.services.CarService;
 import ru.bell.services.ClientService;
 import ru.bell.services.LeasingContractService;

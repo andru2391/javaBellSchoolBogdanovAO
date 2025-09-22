@@ -1,10 +1,10 @@
-package ru.bell.entities;
+package ru.bell.model;
 //●	Payment - платёж по договору
 //○	Поля: номер платежа, сумма, статус (оплачен/не оплачен)
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import ru.bell.entities.enums.PaymentStatus;
+import ru.bell.model.enums.PaymentStatus;
 
 import java.math.BigDecimal;
 
