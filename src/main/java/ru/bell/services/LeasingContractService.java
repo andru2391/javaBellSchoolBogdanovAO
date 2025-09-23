@@ -1,7 +1,5 @@
 package ru.bell.services;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import ru.bell.model.Car;
 import ru.bell.model.Client;
 import ru.bell.model.LeasingContract;
@@ -9,79 +7,23 @@ import ru.bell.model.Payment;
 import ru.bell.model.enums.CarStatus;
 import ru.bell.model.enums.ContractStatus;
 import ru.bell.model.enums.PaymentStatus;
+import ru.bell.repositories.LeasingContractRepository;
 
-import java.io.File;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
-
 
 public class LeasingContractService {
-    private static final String CONTRACTS_JSON_FILE = "data/contracts.json";
-    private List<LeasingContract> contracts;
-    private int nextContractNumber = 1;
+    private final LeasingContractRepository contractRepository;
     private final CarService carService;
     private final ClientService clientService;
-    private final ObjectMapper objectMapper;
+    private int nextContractNumber;
 
     public LeasingContractService(CarService carService, ClientService clientService) {
         this.carService = carService;
         this.clientService = clientService;
-        this.objectMapper = new ObjectMapper();
-        objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
-        this.contracts = loadContractsFromFile();
-        this.nextContractNumber = findNextContractNumber();
-    }
-
-    private List<LeasingContract> loadContractsFromFile() {
-        File file = new File(CONTRACTS_JSON_FILE);
-        if (!file.exists() || file.length() == 0) {
-            return new ArrayList<>();
-        }
-
-        try {
-            LeasingContract[] contractsArray = objectMapper.readValue(file, LeasingContract[].class);
-            if (contractsArray != null) {
-                return new ArrayList<>(Arrays.asList(contractsArray));
-            }
-        } catch (IOException e) {
-            System.out.println("Ошибка при загрузке договоров: " + e.getMessage());
-        }
-        return new ArrayList<>();
-    }
-
-    private int findNextContractNumber() {
-        if (contracts.isEmpty()) {
-            return 1;
-        }
-
-        int maxNumber = 0;
-        for (LeasingContract contract : contracts) {
-            try {
-                String numberStr = contract.getContractNumber();
-                int number = Integer.parseInt(numberStr);
-                if (number > maxNumber) {
-                    maxNumber = number;
-                }
-            } catch (NumberFormatException e) {
-
-            }
-        }
-
-        return maxNumber + 1;
-    }
-
-    private boolean saveContractsToFile() {
-        try {
-            objectMapper.writeValue(new File(CONTRACTS_JSON_FILE), contracts);
-            return true;
-        } catch (IOException e) {
-            System.out.println("Ошибка при сохранении договоров: " + e.getMessage());
-            return false;
-        }
+        this.contractRepository = new LeasingContractRepository();
+        this.nextContractNumber = contractRepository.findNextContractNumber();
     }
 
     public LeasingContract createContract(String clientPassport, String carVIN,
@@ -101,18 +43,17 @@ public class LeasingContractService {
 
         contract.generatePaymentSchedule();
 
-        car.setStatus(CarStatus.LEASED);
-        carService.saveCarsToJsonFile();
+        carService.updateCarStatus(car.getVINNumber(), CarStatus.LEASED);
 
-        contracts.add(contract);
-        saveContractsToFile();
+        boolean added = contractRepository.addContract(contract);
+        if (added) {
+            System.out.println("Договор " + contractNumber + " успешно создан");
+        }
         return contract;
     }
 
     public List<LeasingContract> getActiveContracts() {
-        return contracts.stream()
-                .filter(contract -> contract.getContractStatus() == ContractStatus.ACTIVE)
-                .collect(Collectors.toList());
+        return contractRepository.getActiveContracts();
     }
 
     public void displayActiveContracts() {
@@ -135,10 +76,11 @@ public class LeasingContractService {
     }
 
     public LeasingContract getContractByNumber(String contractNumber) {
-        return contracts.stream()
-                .filter(contract -> contract.getContractNumber().equals(contractNumber))
-                .findFirst()
-                .orElse(null);
+        LeasingContract contract = contractRepository.getContractByNumber(contractNumber);
+        if (contract == null) {
+            System.out.println("Договор с номером " + contractNumber + " не найден");
+        }
+        return contract;
     }
 
     public void displayContractDetails(String contractNumber) {
@@ -180,17 +122,16 @@ public class LeasingContractService {
     }
 
     public List<LeasingContract> getClientContracts(String clientPassport) {
-        return contracts.stream()
-                .filter(contract -> contract.getClient().getPassportNumber().equals(clientPassport))
-                .collect(Collectors.toList());
+        List<LeasingContract> clientContracts = contractRepository.getClientContracts(clientPassport);
+        if (clientContracts.isEmpty()) {
+            System.out.println("Договоры для клиента с паспортом " + clientPassport + " не найдены");
+        }
+        return clientContracts;
     }
 
-    public static void showContracts(List<LeasingContract> contractList){
-        for (LeasingContract contract : contractList){
+    public static void showContracts(List<LeasingContract> contractList) {
+        for (LeasingContract contract : contractList) {
             System.out.println(contract);
         }
     }
-
-
-
 }

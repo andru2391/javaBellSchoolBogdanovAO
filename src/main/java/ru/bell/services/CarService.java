@@ -1,112 +1,94 @@
 package ru.bell.services;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import ru.bell.model.Car;
+import ru.bell.model.enums.CarStatus;
+import ru.bell.repositories.CarRepository;
 
-import java.io.File;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class CarService {
-    private static final String CAR_JSON_FILE_PATH = "data/cars.json";
-    private List<Car> cars;
-    private final ObjectMapper objectMapper;
+    private final CarRepository carRepository;
 
     public CarService() {
-        this.objectMapper = new ObjectMapper();
-        objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
-        loadCarsFromJsonFile();
+        this.carRepository = new CarRepository();
     }
 
-
+    // Добавить автомобиль
     public boolean addCar(Car newCar) {
-        cars.add(newCar);
-        return saveCarsToJsonFile(); // Возвращаем true, если запись в файл прошла успешно
+        // Проверка валидности VIN
+        if (!isValidVIN(newCar.getVINNumber())) {
+            return false;
+        }
+
+        // Проверка уникальности VIN
+        if (!isVINUnique(newCar.getVINNumber())) {
+            return false;
+        }
+
+        boolean added = carRepository.addCar(newCar);
+        if (added) {
+            System.out.println("Автомобиль успешно добавлен: " + newCar.getBrand() + " " + newCar.getModel());
+        }
+        return added;
     }
 
+    // Получить все автомобили
     public List<Car> getAllCars() {
-        return new ArrayList<>(cars);
+        return carRepository.getAllCars();
     }
 
-    public static void showCars(List<Car> cars){
-        for(Car car : cars){
+    // Показать автомобили
+    public static void showCars(List<Car> cars) {
+        for (Car car : cars) {
             System.out.println(car);
         }
     }
 
+    // Поиск автомобилей по критериям
     public List<Car> findCarsByCriteria(String brandFilter, String modelFilter, Integer yearFilter) {
-        List<Car> result = cars.stream()
-                .filter(car -> (car.getBrand().equalsIgnoreCase(brandFilter)))
-                .filter(car -> (car.getModel().equalsIgnoreCase(modelFilter)))
-                .filter(car -> (car.getYearOfManufacture() == yearFilter))
-                .collect(Collectors.toList());
-
-        return result.isEmpty() ? null : result;
-    }
-
-
-    public Car findCarByVin(String vin) {
-        return cars.stream()
-                .filter(car -> car.getVINNumber().equalsIgnoreCase(vin))
-                .findFirst()
-                .orElse(null);
-    }
-
-
-    public boolean isVINUnique(String vin) {
-        boolean isUnique = cars.stream().noneMatch(car -> car.getVINNumber().equalsIgnoreCase(vin));
-        if(isUnique) {
-            return true;
+        List<Car> result = carRepository.findCarsByCriteria(brandFilter, modelFilter, yearFilter);
+        if (result == null) {
+            System.out.println("Автомобили по заданным критериям не найдены");
         }
-        System.out.println("Ошибка! VIN не уникален!");
-        return false;
+        return result;
     }
 
+    // Найти автомобиль по VIN
+    public Car findCarByVin(String vin) {
+        Car car = carRepository.findCarByVin(vin);
+        if (car == null) {
+            System.out.println("Автомобиль с VIN " + vin + " не найден");
+        }
+        return car;
+    }
+
+    // Проверить уникальность VIN
+    public boolean isVINUnique(String vin) {
+        boolean isUnique = carRepository.isVINUnique(vin);
+        if (!isUnique) {
+            System.out.println("Ошибка! VIN не уникален!");
+        }
+        return isUnique;
+    }
+
+    // Валидация VIN
     public static boolean isValidVIN(String vin) {
         String cleaned = vin.replaceAll("[\\s-]", "");
         String VINRegex = "[A-HJ-NPR-Z0-9]{17}";
-        if(cleaned.matches(VINRegex)) {
-            return true;
+        boolean isValid = cleaned.matches(VINRegex);
+        if (!isValid) {
+            System.out.println("VIN не валиден!");
         }
-        System.out.println("VIN не валиден!");
+        return isValid;
+    }
+
+
+    public boolean updateCarStatus(String vin, CarStatus newStatus) {
+        Car car = carRepository.findCarByVin(vin);
+        if (car != null) {
+            car.setStatus(newStatus);
+            return carRepository.saveCarsToJsonFile();
+        }
         return false;
     }
-
-
-    private void loadCarsFromJsonFile() {
-        File file = new File(CAR_JSON_FILE_PATH);
-
-        if (!file.exists() || file.length() == 0) {
-            cars = new ArrayList<>();
-            return;
-        }
-
-        try {
-            Car[] carsArray = objectMapper.readValue(file, Car[].class);
-            if (carsArray != null) {
-                cars = new ArrayList<>(Arrays.asList(carsArray));
-            } else {
-                cars = new ArrayList<>();
-            }
-        } catch (IOException e) {
-            System.out.println("Ошибка при чтении JSON файла: " + e.getMessage());
-            cars = new ArrayList<>();
-        }
-    }
-
-    public boolean saveCarsToJsonFile() {
-        try {
-            objectMapper.writeValue(new File(CAR_JSON_FILE_PATH), cars);
-            return true;
-        } catch (IOException e) {
-            System.out.println("Ошибка при сохранении в JSON файл: " + e.getMessage());
-            return false;
-        }
-    }
-
 }
-
