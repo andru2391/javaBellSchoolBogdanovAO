@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 
 
 public class LeasingContractService {
-    private static final String CONTRACTS_JSON_FILE = "contracts.json";
+    private static final String CONTRACTS_JSON_FILE = "data/contracts.json";
     private List<LeasingContract> contracts;
     private int nextContractNumber = 1;
     private final CarService carService;
@@ -190,5 +190,7 @@ public class LeasingContractService {
             System.out.println(contract);
         }
     }
+
+
 
 }

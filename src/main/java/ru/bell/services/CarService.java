@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class CarService {
-    private static final String CAR_JSON_FILE_PATH = "cars.json";
+    private static final String CAR_JSON_FILE_PATH = "data/cars.json";
     private List<Car> cars;
     private final ObjectMapper objectMapper;
 
@@ -24,18 +24,6 @@ public class CarService {
 
 
     public boolean addCar(Car newCar) {
-        // Проверяем валидность VIN перед добавлением
-        if(!isValidVIN(newCar.getVINNumber())){
-
-            return false;
-        }
-
-        // Проверяем уникальность VIN перед добавлением
-        if (!isVINUnique(newCar.getVINNumber())) {
-            System.out.println("Не удалось добавить машшину, VIN не уникален");
-            return false;
-        }
-
         cars.add(newCar);
         return saveCarsToJsonFile(); // Возвращаем true, если запись в файл прошла успешно
     }

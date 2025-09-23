@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class ClientService {
-    private static final String CLIENTS_JSON_FILE = "clients.json";
+    private static final String CLIENTS_JSON_FILE = "data/clients.json";
     private List<Client> clients;
     private final ObjectMapper objectMapper;
 
@@ -27,6 +27,8 @@ public class ClientService {
             throw new IllegalArgumentException("Клиент не может быть null");
         }
 
+        int newId = generateNewId();
+        client.setId(newId);
 
         clients.add(client);
         boolean saved = saveClientsToJSONFile();
@@ -101,6 +103,21 @@ public class ClientService {
         return clients.stream()
                 .filter(client -> client.getFullName().toLowerCase().contains(term))
                 .collect(Collectors.toList());
+    }
+
+
+    private int generateNewId() {
+        if (clients.isEmpty()) {
+            return 1;
+        }
+
+        // Находим максимальный ID и увеличиваем на 1
+        int maxId = clients.stream()
+                .mapToInt(Client::getId)
+                .max()
+                .orElse(0);
+
+        return maxId + 1;
     }
 
     // Найти клиента по паспорту
