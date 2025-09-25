@@ -62,7 +62,6 @@ class ClientServiceTest extends BaseTest {
         verifyNoInteractions(clientRepository); // репозиторий не трогаем
     }
 
-    // Единственный осмысленный тест с добавлением:
     @Test
     @DisplayName("При валидных данных вызывается и проверка уникальности и добавление")
     void addClient_WithValidData_ShouldCallBothRepositoryMethods() {
@@ -71,7 +70,6 @@ class ClientServiceTest extends BaseTest {
 
         clientService.addClient(client);
 
-        // Проверяем ПОРЯДОК и ФАКТ вызовов:
         InOrder inOrder = inOrder(clientRepository);
         inOrder.verify(clientRepository).isPassportUnique("1234567890"); // сначала проверка
         inOrder.verify(clientRepository).addClient(client);              // потом добавление
