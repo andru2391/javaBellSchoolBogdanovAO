@@ -16,12 +16,6 @@ public class InputLogger {
         return input;
     }
 
-    public int nextInt() {
-        int input = scanner.nextInt();
-        scanner.nextLine(); // очистка буфера
-        LogUtil.USER_INPUT_LOGGER.info("User input (int): {}", input);
-        return input;
-    }
 
     public void close() {
         scanner.close();
