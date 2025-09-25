@@ -1,27 +1,30 @@
 package ru.bell.repositories;
 
+import ru.bell.database.DatabaseManager;
 import ru.bell.model.Client;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 
-import java.io.File;
-import java.io.IOException;
+
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ClientRepository {
-    private static final String CLIENTS_JSON_FILE = "data/clients.json";
+    private final DatabaseManager databaseManager;
     private List<Client> clients;
-    private final ObjectMapper objectMapper;
+    private boolean dataLoaded = false;
+
 
     public ClientRepository() {
-        this.objectMapper = new ObjectMapper();
-        objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
-        this.clients = loadClientsFromJsonFile();
+        this.databaseManager = DatabaseManager.getInstance();
+        this.clients = new ArrayList<>();
+
+
+
     }
 
     // Получить всех клиентов
     public List<Client> getAllClients() {
+        ensureDataLoaded();
         return new ArrayList<>(clients);
     }
 
@@ -29,7 +32,7 @@ public class ClientRepository {
     public Client findClientByPassport(String passportNumber) {
         if (passportNumber == null) return null;
         String cleaned = passportNumber.replaceAll("[\\s-]", "");
-
+        ensureDataLoaded();
         for (Client client : clients) {
             if (client.getPassportNumber().equals(cleaned)) {
                 return client;
@@ -38,15 +41,25 @@ public class ClientRepository {
         return null;
     }
 
+    private void ensureDataLoaded() {
+        if (!DatabaseManager.getInstance().isInitialized()) {
+            DatabaseManager.getInstance().waitForInitialization();
+        }
+        if (!dataLoaded) {
+            loadClientsFromDatabase();
+            dataLoaded = true;
+        }
+    }
+
     // Найти клиентов по имени
     public List<Client> findClientsByName(String searchTerm) {
+        List<Client> result = new ArrayList<>();
         if (searchTerm == null || searchTerm.trim().isEmpty()) {
-            return new ArrayList<>();
+            return result;
         }
 
         String term = searchTerm.toLowerCase().trim();
-        List<Client> result = new ArrayList<>();
-
+        ensureDataLoaded();
         for (Client client : clients) {
             if (client.getFullName().toLowerCase().contains(term)) {
                 result.add(client);
@@ -55,69 +68,82 @@ public class ClientRepository {
         return result;
     }
 
+
+    public boolean isPassportUnique(String passportNumber) {
+        if (passportNumber == null) return false;
+        String cleaned = passportNumber.replaceAll("[\\s-]", "");
+
+        ensureDataLoaded();
+
+        for (Client client : clients) {
+            if (client.getPassportNumber().equals(cleaned)) {
+                return false; // Паспорт найден - не уникален
+            }
+        }
+        return true; // Паспорт не найден - уникален
+    }
+
+
     // Добавить клиента
     public boolean addClient(Client client) {
         if (client == null) return false;
+        ensureDataLoaded();
+        // Сначала добавляем в БД
+        String sql = "INSERT INTO clients (passport_number, full_name, telephone_number) VALUES (?, ?, ?)";
 
-        // Генерируем ID
-        int newId = generateNewId();
-        client.setId(newId);
+        try (Connection conn = databaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
-        clients.add(client);
-        return saveClientsToJsonFile();
-    }
+            stmt.setString(1, client.getPassportNumber());
+            stmt.setString(2, client.getFullName());
+            stmt.setString(3, client.getTelephoneNumber());
 
-    // Проверить уникальность паспорта
-    public boolean isPassportUnique(String passportNumber) {
-        boolean unique = clients.stream()
-                .noneMatch(client -> client.getPassportNumber().equals(passportNumber));
-        if (unique) {
-            return true;
+            int affectedRows = stmt.executeUpdate();
+
+            if (affectedRows > 0) {
+                // Получаем сгенерированный ID
+                try (ResultSet generatedKeys = stmt.getGeneratedKeys()) {
+                    if (generatedKeys.next()) {
+                        client.setId(generatedKeys.getInt(1));
+                        // Затем добавляем в коллекцию
+                        clients.add(client);
+                        return true;
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("Ошибка при добавлении клиента: " + e.getMessage());
         }
         return false;
     }
 
-    // Генерация нового ID
-    private int generateNewId() {
-        if (clients.isEmpty()) {
-            return 1;
-        }
 
-        int maxId = 0;
-        for (Client client : clients) {
-            if (client.getId() > maxId) {
-                maxId = client.getId();
+    // Загрузка всех клиентов из БД в коллекцию
+    private void loadClientsFromDatabase() {
+        String sql = "SELECT id, passport_number, full_name, telephone_number FROM clients ORDER BY id";
+
+        try (Connection conn = databaseManager.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            while (rs.next()) {
+                clients.add(mapResultSetToClient(rs));
             }
+            System.out.println("Загружено клиентов из БД: " + clients.size());
+
+        } catch (SQLException e) {
+            System.out.println("Ошибка при загрузке клиентов из БД: " + e.getMessage());
         }
-        return maxId + 1;
     }
 
-    // Загрузка из файла
-    private List<Client> loadClientsFromJsonFile() {
-        File file = new File(CLIENTS_JSON_FILE);
-        if (!file.exists() || file.length() == 0) {
-            return new ArrayList<>();
-        }
-
-        try {
-            Client[] clientsArray = objectMapper.readValue(file, Client[].class);
-            if (clientsArray != null) {
-                return new ArrayList<>(List.of(clientsArray));
-            }
-        } catch (IOException e) {
-            System.out.println("Ошибка при загрузке клиентов: " + e.getMessage());
-        }
-        return new ArrayList<>();
+    // Вспомогательный метод для маппинга ResultSet в объект Client
+    private Client mapResultSetToClient(ResultSet rs) throws SQLException {
+        Client client = new Client();
+        client.setId(rs.getInt("id"));
+        client.setPassportNumber(rs.getString("passport_number"));
+        client.setFullName(rs.getString("full_name"));
+        client.setTelephoneNumber(rs.getString("telephone_number"));
+        return client;
     }
 
-    // Сохранение в файл
-    private boolean saveClientsToJsonFile() {
-        try {
-            objectMapper.writeValue(new File(CLIENTS_JSON_FILE), clients);
-            return true;
-        } catch (IOException e) {
-            System.out.println("Ошибка при сохранении клиентов: " + e.getMessage());
-            return false;
-        }
-    }
 }

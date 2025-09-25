@@ -8,6 +8,7 @@ import ru.bell.model.enums.CarStatus;
 import ru.bell.model.enums.ContractStatus;
 import ru.bell.model.enums.PaymentStatus;
 import ru.bell.repositories.LeasingContractRepository;
+import ru.bell.repositories.PaymentRepository;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -17,13 +18,15 @@ public class LeasingContractService {
     private final LeasingContractRepository contractRepository;
     private final CarService carService;
     private final ClientService clientService;
+    private final PaymentRepository paymentRepository;
     private int nextContractNumber;
 
-    public LeasingContractService(CarService carService, ClientService clientService) {
+    public LeasingContractService(CarService carService, ClientService clientService,
+                                  LeasingContractRepository leasingContractRepository, PaymentRepository paymentRepository) {
         this.carService = carService;
         this.clientService = clientService;
-        this.contractRepository = new LeasingContractRepository();
-        this.nextContractNumber = contractRepository.findNextContractNumber();
+        this.contractRepository = leasingContractRepository;
+        this.paymentRepository = paymentRepository; // Для сохранения платежей
     }
 
     public LeasingContract createContract(String clientPassport, String carVIN,
@@ -42,7 +45,7 @@ public class LeasingContractService {
                 contractDuration, initialPayment, interestRate, ContractStatus.ACTIVE, new ArrayList<>());
 
         contract.generatePaymentSchedule();
-
+        paymentRepository.savePaymentSchedule(contract.getContractNumber(), contract.getPaymentSchedule());
         carService.updateCarStatus(car.getVINNumber(), CarStatus.LEASED);
 
         boolean added = contractRepository.addContract(contract);

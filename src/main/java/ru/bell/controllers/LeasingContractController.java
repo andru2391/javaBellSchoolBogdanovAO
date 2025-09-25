@@ -1,9 +1,8 @@
 package ru.bell.controllers;
 
 import ru.bell.model.LeasingContract;
-import ru.bell.services.CarService;
-import ru.bell.services.ClientService;
 import ru.bell.services.LeasingContractService;
+
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -11,18 +10,15 @@ import java.util.Scanner;
 
 public class LeasingContractController {
     private final Scanner scanner;
-    private final CarService carService;
-    private final ClientService clientService;
     private final LeasingContractService contractService;
 
 
 
-    public LeasingContractController(Scanner scanner, CarController carController, ClientController clientController) {
-        this.scanner = scanner;
-        this.carService = carController.getCarService();
-        this.clientService = clientController.getClientService();
 
-        this.contractService = new LeasingContractService(carService, clientService);
+
+    public LeasingContractController(Scanner scanner, LeasingContractService leasingContractService) {
+        this.scanner = scanner;
+        this.contractService = leasingContractService;
 
     }
 

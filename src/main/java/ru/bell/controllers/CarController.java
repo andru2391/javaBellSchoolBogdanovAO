@@ -14,8 +14,8 @@ public class CarController {
 
 
 
-    public CarController(Scanner scanner) {
-        this.carService = new CarService();
+    public CarController(Scanner scanner, CarService carService) {
+        this.carService = carService;
         this.scanner = scanner;
     }
 
@@ -88,7 +88,7 @@ public class CarController {
     }
 
     private void displayAllCars() {
-        CarService.showCars(carService.getAllCars());
+        carService.showCars();
 
     }
 

@@ -4,25 +4,34 @@ import ru.bell.model.LeasingContract;
 import ru.bell.model.Payment;
 import ru.bell.model.enums.ContractStatus;
 import ru.bell.model.enums.PaymentStatus;
+import ru.bell.repositories.LeasingContractRepository;
+import ru.bell.repositories.PaymentRepository;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public class PaymentService {
-    private final LeasingContractService contractService;
 
-    public PaymentService(LeasingContractService contractService) {
-        this.contractService = contractService;
+    private final PaymentRepository paymentRepository;
+    private final LeasingContractRepository leasingContractRepository;
+
+    public PaymentService(PaymentRepository paymentRepository, LeasingContractRepository leasingContractRepository) {
+        this.paymentRepository = paymentRepository;
+        this.leasingContractRepository = leasingContractRepository;
     }
 
     // Регистрация платежа
     public boolean registerPayment(String contractNumber, int paymentNumber, BigDecimal paidAmount) {
-        LeasingContract contract = contractService.getContractByNumber(contractNumber);
+        LeasingContract contract = leasingContractRepository.getContractByNumber(contractNumber);
         if (contract == null) {
             System.out.println("Договор не найден!");
             return false;
         }
 
-        Payment payment = contract.getPayment(paymentNumber);
+        // Получаем платеж из репозитория вместо договора
+        List<Payment> payments = paymentRepository.getPaymentScheduleByContractNumber(contractNumber);
+        Payment payment = findPaymentByNumber(payments, paymentNumber);
+
         if (payment == null) {
             System.out.println("Платеж с таким номером не найден!");
             return false;
@@ -33,34 +42,43 @@ public class PaymentService {
             return false;
         }
 
-        // Система проверяет соответствие суммы
-        if (!contract.isPaymentAmountValid(paymentNumber, paidAmount)) {
+        // Проверяем соответствие суммы
+        if (!isPaymentAmountValid(payment, paidAmount)) {
             System.out.println("Ошибка: Сумма платежа не соответствует требуемой!");
             System.out.println("Требуется: " + payment.getPaymentSum() + " ₽");
             System.out.println("Оплачено: " + paidAmount + " ₽");
             return false;
         }
 
-        // Обновляем статус платежа
-        payment.setStatus(PaymentStatus.PAID);
-        System.out.println("Платеж успешно зарегистрирован!");
+        // Обновляем статус платежа через репозиторий
+        boolean updated = paymentRepository.updatePaymentStatus(contractNumber, paymentNumber, PaymentStatus.PAID);
+        if (updated) {
+            System.out.println("Платеж успешно зарегистрирован!");
 
-        // Проверяем, все ли платежи оплачены
-        checkIfContractCompleted(contract);
-        return true;
+            // Проверяем, все ли платежи оплачены
+            checkIfContractCompleted(contract);
+            return true;
+        } else {
+            System.out.println("Ошибка при обновлении статуса платежа!");
+            return false;
+        }
     }
 
     // Метод для получения информации о платежах
     public void displayPendingPayments(String contractNumber) {
-        LeasingContract contract = contractService.getContractByNumber(contractNumber);
-        if (contract == null) {
+
+        if (contractNumber == null) {
             System.out.println("Договор не найден!");
             return;
         }
 
+        // Получаем платежи из репозитория
+        List<Payment> payments = paymentRepository.getPaymentScheduleByContractNumber(contractNumber);
+
         System.out.println("\nПредстоящие платежи по договору " + contractNumber + ":");
         boolean hasPendingPayments = false;
-        for (Payment payment : contract.getPaymentSchedule()) {
+
+        for (Payment payment : payments) {
             if (payment.getStatus() == PaymentStatus.NOT_PAID) {
                 System.out.printf("Платеж %d: %s ₽%n",
                         payment.getPaymentNumber(),
@@ -74,14 +92,72 @@ public class PaymentService {
         }
     }
 
+    // Вспомогательный метод для поиска платежа по номеру
+    private Payment findPaymentByNumber(List<Payment> payments, int paymentNumber) {
+        for (Payment payment : payments) {
+            if (payment.getPaymentNumber() == paymentNumber) {
+                return payment;
+            }
+        }
+        return null;
+    }
+
+    // Вспомогательный метод для проверки суммы платежа
+    private boolean isPaymentAmountValid(Payment payment, BigDecimal paidAmount) {
+        return paidAmount != null && paidAmount.compareTo(payment.getPaymentSum()) == 0;
+    }
 
     private void checkIfContractCompleted(LeasingContract contract) {
-        boolean allPaymentsPaid = contract.getPaymentSchedule().stream()
+        // Получаем актуальные данные из репозитория
+        List<Payment> payments = paymentRepository.getPaymentScheduleByContractNumber(contract.getContractNumber());
+
+        boolean allPaymentsPaid = payments.stream()
                 .allMatch(p -> p.getStatus() == PaymentStatus.PAID);
 
         if (allPaymentsPaid) {
             contract.setContractStatus(ContractStatus.COMPLETED);
             System.out.println("Все платежи оплачены! Договор завершен.");
+        }
+    }
+
+    public boolean savePaymentScheduleForContract(LeasingContract contract) {
+        if (contract == null) {
+            return false;
+        }
+
+        String contractNumber = contract.getContractNumber();
+        List<Payment> paymentSchedule = contract.getPaymentSchedule();
+
+        if (contractNumber == null || paymentSchedule == null || paymentSchedule.isEmpty()) {
+            System.out.println("Ошибка: Нельзя сохранить пустой график платежей для договора " + contractNumber);
+            return false;
+        }
+
+        boolean saved = paymentRepository.savePaymentSchedule(contractNumber, paymentSchedule);
+        if (saved) {
+            System.out.println("График платежей для договора " + contractNumber + " успешно сохранен");
+        } else {
+            System.out.println("Ошибка при сохранении графика платежей для договора " + contractNumber);
+        }
+        return saved;
+    }
+
+    // Дополнительный метод для отображения полного графика платежей
+    public void displayFullPaymentSchedule(String contractNumber) {
+        List<Payment> payments = paymentRepository.getPaymentScheduleByContractNumber(contractNumber);
+
+        if (payments.isEmpty()) {
+            System.out.println("График платежей для договора " + contractNumber + " не найден!");
+            return;
+        }
+
+        System.out.println("\nПолный график платежей по договору " + contractNumber + ":");
+        for (Payment payment : payments) {
+            String statusText = (payment.getStatus() == PaymentStatus.PAID) ? "Оплачен" : "Не оплачен";
+            System.out.printf("Платеж %d: %s ₽ [%s]%n",
+                    payment.getPaymentNumber(),
+                    payment.getPaymentSum(),
+                    statusText);
         }
     }
 }

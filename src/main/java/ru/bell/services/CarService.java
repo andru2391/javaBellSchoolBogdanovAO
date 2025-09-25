@@ -38,8 +38,8 @@ public class CarService {
     }
 
     // Показать автомобили
-    public static void showCars(List<Car> cars) {
-        for (Car car : cars) {
+    public void showCars() {
+        for (Car car : getAllCars()) {
             System.out.println(car);
         }
     }
@@ -84,11 +84,13 @@ public class CarService {
 
 
     public boolean updateCarStatus(String vin, CarStatus newStatus) {
-        Car car = carRepository.findCarByVin(vin);
-        if (car != null) {
-            car.setStatus(newStatus);
-            return carRepository.saveCarsToJsonFile();
+        // Теперь используем новый метод репозитория
+        boolean updated = carRepository.updateCarStatus(vin, newStatus);
+        if (updated) {
+            System.out.println("Статус автомобиля VIN " + vin + " изменен на: " + newStatus);
+        } else {
+            System.out.println("Не удалось обновить статус автомобиля VIN " + vin);
         }
-        return false;
+        return updated;
     }
 }

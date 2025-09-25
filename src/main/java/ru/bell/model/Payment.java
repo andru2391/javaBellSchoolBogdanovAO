@@ -17,8 +17,7 @@ public class Payment {
     }
 
     @JsonCreator
-    public Payment(@JsonProperty("paymentNumber") int paymentNumber,
-                   @JsonProperty("paymentSum") BigDecimal paymentSum) {
+    public Payment(int paymentNumber, BigDecimal paymentSum) {
         this.paymentNumber = paymentNumber;
         this.paymentSum = paymentSum;
         this.status = PaymentStatus.NOT_PAID;

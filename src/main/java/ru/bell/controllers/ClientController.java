@@ -11,8 +11,8 @@ public class ClientController {
     private final ClientService clientService;
     private final Scanner scanner;
 
-    public ClientController(Scanner scanner) {
-        this.clientService = new ClientService();
+    public ClientController(Scanner scanner, ClientService clientService) {
+        this.clientService = clientService;
         this.scanner = scanner;
     }
 

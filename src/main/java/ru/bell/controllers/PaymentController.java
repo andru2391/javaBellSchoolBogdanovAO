@@ -8,13 +8,11 @@ import java.util.Scanner;
 
 public class PaymentController {
     private final Scanner scanner;
-    private final LeasingContractService contractService;
     private final PaymentService paymentService;
 
-    public PaymentController(Scanner scanner, LeasingContractController contractController) {
+    public PaymentController(Scanner scanner, PaymentService paymentService) {
         this.scanner = scanner;
-        this.contractService = contractController.getContractService();
-        this.paymentService = new PaymentService(this.contractService);
+        this.paymentService = paymentService;
     }
 
 
@@ -67,4 +65,7 @@ public class PaymentController {
         paymentService.displayPendingPayments(contractNumber);
     }
 
+    public PaymentService getPaymentService() {
+        return paymentService;
+    }
 }

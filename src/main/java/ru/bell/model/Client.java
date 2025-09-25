@@ -2,8 +2,7 @@ package ru.bell.model;
 //●	Client - клиент
 //○	Поля: ID, ФИО, номер паспорта, телефон
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonProperty;
+
 
 public class Client {
     private int id;
@@ -14,10 +13,7 @@ public class Client {
     public Client() {
     }
 
-    @JsonCreator
-    public Client(@JsonProperty("passportNumber") String passportNumber,
-                  @JsonProperty("fullName") String fullName,
-                  @JsonProperty("phone") String phone) {
+    public Client(String passportNumber, String fullName, String phone) {
         this.passportNumber = passportNumber;
         this.fullName = fullName;
         this.telephoneNumber = phone;

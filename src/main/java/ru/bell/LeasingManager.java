@@ -4,6 +4,13 @@ import ru.bell.controllers.CarController;
 import ru.bell.controllers.ClientController;
 import ru.bell.controllers.LeasingContractController;
 import ru.bell.controllers.PaymentController;
+import ru.bell.database.DatabaseManager;
+import ru.bell.repositories.LeasingContractRepository;
+import ru.bell.repositories.PaymentRepository;
+import ru.bell.services.CarService;
+import ru.bell.services.ClientService;
+import ru.bell.services.LeasingContractService;
+import ru.bell.services.PaymentService;
 
 
 import java.util.Scanner;
@@ -17,11 +24,24 @@ public class LeasingManager {
 
     public LeasingManager() {
         this.scanner = new Scanner(System.in);
-        this.carController = new CarController(this.scanner);
-        this.clientController = new ClientController(this.scanner);
-        this.contractController = new LeasingContractController(this.scanner, this.carController, this.clientController);
-        this.paymentController = new PaymentController(this.scanner, this.contractController);
 
+        // Сначала создаем репозитории (они независимы)
+        LeasingContractRepository contractRepository = new LeasingContractRepository();
+        PaymentRepository paymentRepository = new PaymentRepository();
+
+        // Потом сервисы
+        CarService carService = new CarService();
+        ClientService clientService = new ClientService();
+
+        // Сервисы получают репозитории, а не другие сервисы
+        LeasingContractService contractService = new LeasingContractService(carService, clientService, contractRepository, paymentRepository);
+        PaymentService paymentService = new PaymentService(paymentRepository, contractRepository);
+
+        // Контроллеры получают готовые сервисы
+        this.carController = new CarController(scanner, carService);
+        this.clientController = new ClientController(scanner, clientService);
+        this.paymentController = new PaymentController(scanner, paymentService);
+        this.contractController = new LeasingContractController(scanner, contractService);
     }
 
     public void startApplication() {
@@ -46,12 +66,18 @@ public class LeasingManager {
                     break;
                 case "5":
                     System.out.println("Выход из системы...");
-                    scanner.close();
+                    shutdown();
                     return;
                 default:
                     System.out.println("Неверный выбор! Попробуйте снова.");
             }
         }
+    }
+
+    private void shutdown() {
+        scanner.close();
+        DatabaseManager.getInstance().close();
+        System.out.println("Приложение завершено корректно");
     }
 
     private void showMainMenu() {
@@ -63,12 +89,6 @@ public class LeasingManager {
         System.out.println("5. Выход");
         System.out.print("Выберите действие: ");
     }
-
-
-
-
-
-
 
 
 }

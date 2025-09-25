@@ -16,7 +16,7 @@ public class Car {
     private BigDecimal price;
     private CarStatus status;
 
-    @JsonCreator
+
     public Car(@JsonProperty("vin") String VINNumber,
                @JsonProperty("brand") String brand,
                @JsonProperty("model") String model,
