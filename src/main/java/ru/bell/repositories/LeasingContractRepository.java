@@ -3,6 +3,7 @@ package ru.bell.repositories;
 import ru.bell.model.LeasingContract;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import ru.bell.utils.LogUtil;
 
 import java.io.File;
 import java.io.IOException;
@@ -83,6 +84,7 @@ public class LeasingContractRepository {
             objectMapper.writeValue(new File(CONTRACTS_JSON_FILE), contracts);
             return true;
         } catch (IOException e) {
+            LogUtil.ERROR_LOGGER.error("Ошибка при сохранении договоров: {}", e.getMessage());
             System.out.println("Ошибка при сохранении договоров: " + e.getMessage());
             return false;
         }
@@ -101,6 +103,7 @@ public class LeasingContractRepository {
                 return new ArrayList<>(Arrays.asList(contractsArray));
             }
         } catch (IOException e) {
+            LogUtil.ERROR_LOGGER.error("Ошибка при загрузке договоров: {}", e.getMessage());
             System.out.println("Ошибка при загрузке договоров: " + e.getMessage());
         }
         return new ArrayList<>();

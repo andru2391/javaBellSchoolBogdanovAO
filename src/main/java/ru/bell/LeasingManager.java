@@ -11,19 +11,19 @@ import ru.bell.services.CarService;
 import ru.bell.services.ClientService;
 import ru.bell.services.LeasingContractService;
 import ru.bell.services.PaymentService;
+import ru.bell.utils.InputLogger;
 
 
-import java.util.Scanner;
 
 public class LeasingManager {
     private final CarController carController;
     private final ClientController clientController;
     private final LeasingContractController contractController;
     private final PaymentController paymentController;
-    private final Scanner scanner;
+    private final InputLogger scanner;
 
     public LeasingManager() {
-        this.scanner = new Scanner(System.in);
+        this.scanner = new InputLogger();
 
         LeasingContractRepository contractRepository = new LeasingContractRepository();
         PaymentRepository paymentRepository = new PaymentRepository();

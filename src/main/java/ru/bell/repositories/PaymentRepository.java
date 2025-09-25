@@ -3,6 +3,7 @@ package ru.bell.repositories;
 import ru.bell.model.Payment;
 import ru.bell.database.DatabaseManager;
 import ru.bell.model.enums.PaymentStatus;
+import ru.bell.utils.LogUtil;
 
 import java.math.BigDecimal;
 import java.sql.*;
@@ -96,6 +97,7 @@ public class PaymentRepository {
             return true;
 
         } catch (SQLException e) {
+            LogUtil.ERROR_LOGGER.error("Ошибка при сохранении графика платежей: {} ", e.getMessage());
             System.out.println("Ошибка при сохранении графика платежей: " + e.getMessage());
             return false;
         }
@@ -133,6 +135,7 @@ public class PaymentRepository {
             }
 
         } catch (SQLException e) {
+            LogUtil.ERROR_LOGGER.error("Ошибка при обновлении статуса платежа: {} ", e.getMessage());
             System.out.println("Ошибка при обновлении статуса платежа: " + e.getMessage());
         }
         return false;
@@ -184,6 +187,7 @@ public class PaymentRepository {
             }
 
         } catch (SQLException e) {
+            LogUtil.ERROR_LOGGER.error("Ошибка при удалении графика платежей: {} ", e.getMessage());
             System.out.println("Ошибка при удалении графика платежей: " + e.getMessage());
         }
         return false;

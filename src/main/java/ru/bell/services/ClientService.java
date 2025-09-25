@@ -2,11 +2,16 @@ package ru.bell.services;
 
 import ru.bell.model.Client;
 import ru.bell.repositories.ClientRepository;
+import ru.bell.utils.LogUtil;
 
 import java.util.List;
 
 public class ClientService {
     private final ClientRepository clientRepository;
+
+    public ClientService(ClientRepository clientRepository) {
+        this.clientRepository = clientRepository;
+    }
 
     public ClientService() {
         this.clientRepository = new ClientRepository();
@@ -15,6 +20,7 @@ public class ClientService {
     // Добавить нового клиента
     public boolean addClient(Client client) {
         if (client == null) {
+            LogUtil.ERROR_LOGGER.error("Клиент не может быть null: {}", client);
             throw new IllegalArgumentException("Клиент не может быть null");
         }
 
@@ -45,6 +51,7 @@ public class ClientService {
     public boolean isPassportUnique(String passportNumber) {
         boolean unique = clientRepository.isPassportUnique(passportNumber);
         if (!unique) {
+            LogUtil.ERROR_LOGGER.error("Паспорт не уникален: {}", passportNumber);
             System.out.println("Ошибка! Паспорт не уникален!");
         }
         return unique;
@@ -56,6 +63,7 @@ public class ClientService {
         String cleaned = passportNumber.replaceAll("[\\s-]", "");
         boolean valid = cleaned.matches("[0-9]{10}");
         if (!valid) {
+            LogUtil.ERROR_LOGGER.error("Паспорт не валиден: {}", passportNumber);
             System.out.println("Ошибка! Паспорт не валиден!");
         }
         return valid;
@@ -65,8 +73,9 @@ public class ClientService {
     public boolean isValidPhone(String phone) {
         if (phone == null) return false;
         String cleaned = phone.replaceAll("[\\s()\\-]", "");
-        boolean valid = cleaned.matches("\\+\\d{1,3}\\d{10}");
+        boolean valid = cleaned.matches("\\+\\d{1}\\d{10}");
         if (!valid) {
+            LogUtil.ERROR_LOGGER.error("Телефон не валиден: {}", phone);
             System.out.println("Ошибка! Телефон не валиден!");
         }
         return valid;

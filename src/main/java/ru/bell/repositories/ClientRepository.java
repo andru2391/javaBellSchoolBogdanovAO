@@ -2,6 +2,7 @@ package ru.bell.repositories;
 
 import ru.bell.database.DatabaseManager;
 import ru.bell.model.Client;
+import ru.bell.utils.LogUtil;
 
 
 import java.sql.*;
@@ -112,6 +113,7 @@ public class ClientRepository {
                 }
             }
         } catch (SQLException e) {
+            LogUtil.ERROR_LOGGER.error("Ошибка при добавлении клиента: {}", e.getMessage());
             System.out.println("Ошибка при добавлении клиента: " + e.getMessage());
         }
         return false;
@@ -132,6 +134,7 @@ public class ClientRepository {
             System.out.println("Загружено клиентов из БД: " + clients.size());
 
         } catch (SQLException e) {
+            LogUtil.ERROR_LOGGER.error("Ошибка при загрузке клиентов из БД: {}", e.getMessage());
             System.out.println("Ошибка при загрузке клиентов из БД: " + e.getMessage());
         }
     }

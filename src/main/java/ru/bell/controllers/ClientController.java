@@ -3,15 +3,16 @@ package ru.bell.controllers;
 
 import ru.bell.model.Client;
 import ru.bell.services.ClientService;
+import ru.bell.utils.InputLogger;
 
 import java.util.List;
-import java.util.Scanner;
+
 
 public class ClientController {
     private final ClientService clientService;
-    private final Scanner scanner;
+    private final InputLogger scanner;
 
-    public ClientController(Scanner scanner, ClientService clientService) {
+    public ClientController(InputLogger scanner, ClientService clientService) {
         this.clientService = clientService;
         this.scanner = scanner;
     }

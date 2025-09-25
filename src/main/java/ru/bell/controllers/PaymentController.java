@@ -2,15 +2,16 @@ package ru.bell.controllers;
 
 import ru.bell.services.LeasingContractService;
 import ru.bell.services.PaymentService;
+import ru.bell.utils.InputLogger;
 
 import java.math.BigDecimal;
 import java.util.Scanner;
 
 public class PaymentController {
-    private final Scanner scanner;
+    private final InputLogger scanner;
     private final PaymentService paymentService;
 
-    public PaymentController(Scanner scanner, PaymentService paymentService) {
+    public PaymentController(InputLogger scanner, PaymentService paymentService) {
         this.scanner = scanner;
         this.paymentService = paymentService;
     }

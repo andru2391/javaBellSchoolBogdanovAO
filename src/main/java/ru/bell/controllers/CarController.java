@@ -3,18 +3,18 @@ package ru.bell.controllers;
 import ru.bell.model.Car;
 import ru.bell.model.enums.CarStatus;
 import ru.bell.services.CarService;
+import ru.bell.utils.InputLogger;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Scanner;
 
 public class CarController {
     private final CarService carService;
-    private final Scanner scanner;
+    private final InputLogger scanner;
 
 
 
-    public CarController(Scanner scanner, CarService carService) {
+    public CarController(InputLogger scanner, CarService carService) {
         this.carService = carService;
         this.scanner = scanner;
     }

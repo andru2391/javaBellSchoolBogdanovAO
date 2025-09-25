@@ -4,6 +4,7 @@ package ru.bell.repositories;
 import ru.bell.database.DatabaseManager;
 import ru.bell.model.Car;
 import ru.bell.model.enums.CarStatus;
+import ru.bell.utils.LogUtil;
 
 
 import java.sql.*;
@@ -44,6 +45,7 @@ public class CarRepository {
             }
 
         } catch (SQLException e) {
+            LogUtil.ERROR_LOGGER.error("Ошибка при добавлении автомобиля в БД: {} {}",newCar.getVINNumber(), e.getMessage());
             System.out.println("Ошибка при добавлении автомобиля в БД: " + e.getMessage());
 
         }
@@ -118,6 +120,7 @@ public class CarRepository {
             System.out.println("Загружено автомобилей из БД: " + cars.size());
 
         } catch (SQLException e) {
+            LogUtil.ERROR_LOGGER.error("Ошибка при загрузке автомобилей из БД: {}", e.getMessage());
             System.out.println("Ошибка при загрузке автомобилей из БД: " + e.getMessage());
             cars = new ArrayList<>();
         }
@@ -145,6 +148,7 @@ public class CarRepository {
             }
 
         } catch (SQLException e) {
+            LogUtil.ERROR_LOGGER.error("Ошибка при обновлении статуса автомобиля: {}", e.getMessage());
             System.out.println("Ошибка при обновлении статуса автомобиля: " + e.getMessage());
         }
 

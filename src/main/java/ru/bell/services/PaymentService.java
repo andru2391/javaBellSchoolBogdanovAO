@@ -6,6 +6,7 @@ import ru.bell.model.enums.ContractStatus;
 import ru.bell.model.enums.PaymentStatus;
 import ru.bell.repositories.LeasingContractRepository;
 import ru.bell.repositories.PaymentRepository;
+import ru.bell.utils.LogUtil;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -24,6 +25,7 @@ public class PaymentService {
     public boolean registerPayment(String contractNumber, int paymentNumber, BigDecimal paidAmount) {
         LeasingContract contract = leasingContractRepository.getContractByNumber(contractNumber);
         if (contract == null) {
+            LogUtil.ERROR_LOGGER.error("Договор с номером {} не найден! ", contractNumber);
             System.out.println("Договор не найден!");
             return false;
         }
@@ -33,17 +35,20 @@ public class PaymentService {
         Payment payment = findPaymentByNumber(payments, paymentNumber);
 
         if (payment == null) {
+            LogUtil.ERROR_LOGGER.error("Платеж с номером {} не найден! ", paymentNumber);
             System.out.println("Платеж с таким номером не найден!");
             return false;
         }
 
         if (payment.getStatus() == PaymentStatus.PAID) {
+            LogUtil.ERROR_LOGGER.error("Платеж с номером {} уже оплачен! ", paymentNumber);
             System.out.println("Этот платеж уже оплачен!");
             return false;
         }
 
         // Проверяем соответствие суммы
         if (!isPaymentAmountValid(payment, paidAmount)) {
+            LogUtil.ERROR_LOGGER.error("Ошибка: Сумма платежа не соответствует требуемой! Требуется: {} ₽. Оплачено: {} ₽. ", payment.getPaymentSum(), paidAmount);
             System.out.println("Ошибка: Сумма платежа не соответствует требуемой!");
             System.out.println("Требуется: " + payment.getPaymentSum() + " ₽");
             System.out.println("Оплачено: " + paidAmount + " ₽");
@@ -59,6 +64,7 @@ public class PaymentService {
             checkIfContractCompleted(contract);
             return true;
         } else {
+            LogUtil.ERROR_LOGGER.error("Ошибка при обновлении статуса платежа номер {}! ", paymentNumber);
             System.out.println("Ошибка при обновлении статуса платежа!");
             return false;
         }
@@ -129,6 +135,7 @@ public class PaymentService {
         List<Payment> paymentSchedule = contract.getPaymentSchedule();
 
         if (contractNumber == null || paymentSchedule == null || paymentSchedule.isEmpty()) {
+            LogUtil.ERROR_LOGGER.error("Ошибка: Нельзя сохранить пустой график платежей для договора: {}", contractNumber);
             System.out.println("Ошибка: Нельзя сохранить пустой график платежей для договора " + contractNumber);
             return false;
         }
@@ -137,7 +144,8 @@ public class PaymentService {
         if (saved) {
             System.out.println("График платежей для договора " + contractNumber + " успешно сохранен");
         } else {
-            System.out.println("Ошибка при сохранении графика платежей для договора " + contractNumber);
+            LogUtil.ERROR_LOGGER.error("Ошибка при сохранении графика платежей для договора: {}", contractNumber);
+            System.out.println("Ошибка при сохранении графика платежей для договора: " + contractNumber);
         }
         return saved;
     }
@@ -147,6 +155,7 @@ public class PaymentService {
         List<Payment> payments = paymentRepository.getPaymentScheduleByContractNumber(contractNumber);
 
         if (payments.isEmpty()) {
+            LogUtil.ERROR_LOGGER.error("График платежей для договора: {} не найден!", contractNumber);
             System.out.println("График платежей для договора " + contractNumber + " не найден!");
             return;
         }

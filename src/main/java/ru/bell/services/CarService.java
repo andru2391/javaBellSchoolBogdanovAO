@@ -3,14 +3,18 @@ package ru.bell.services;
 import ru.bell.model.Car;
 import ru.bell.model.enums.CarStatus;
 import ru.bell.repositories.CarRepository;
+import ru.bell.utils.LogUtil;
 
 import java.util.List;
 
 public class CarService {
     private final CarRepository carRepository;
-
     public CarService() {
         this.carRepository = new CarRepository();
+    }
+
+    public CarService(CarRepository carRepository) {
+        this.carRepository = carRepository;
     }
 
     // Добавить автомобиль
@@ -66,6 +70,7 @@ public class CarService {
     public boolean isVINUnique(String vin) {
         boolean isUnique = carRepository.isVINUnique(vin);
         if (!isUnique) {
+            LogUtil.ERROR_LOGGER.error("Неуникальный VIN: {}", vin);
             System.out.println("Ошибка! VIN не уникален!");
         }
         return isUnique;
@@ -77,6 +82,7 @@ public class CarService {
         String VINRegex = "[A-HJ-NPR-Z0-9]{17}";
         boolean isValid = cleaned.matches(VINRegex);
         if (!isValid) {
+            LogUtil.ERROR_LOGGER.error("Невалидный VIN: {}", vin);
             System.out.println("VIN не валиден!");
         }
         return isValid;
@@ -84,12 +90,12 @@ public class CarService {
 
 
     public boolean updateCarStatus(String vin, CarStatus newStatus) {
-        // Теперь используем новый метод репозитория
         boolean updated = carRepository.updateCarStatus(vin, newStatus);
         if (updated) {
             System.out.println("Статус автомобиля VIN " + vin + " изменен на: " + newStatus);
         } else {
             System.out.println("Не удалось обновить статус автомобиля VIN " + vin);
+            LogUtil.ERROR_LOGGER.error("Не удалось обновить статус автомобиля VIN: {}", vin);
         }
         return updated;
     }

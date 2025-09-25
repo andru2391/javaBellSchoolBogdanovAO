@@ -2,21 +2,21 @@ package ru.bell.controllers;
 
 import ru.bell.model.LeasingContract;
 import ru.bell.services.LeasingContractService;
+import ru.bell.utils.InputLogger;
 
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Scanner;
 
 public class LeasingContractController {
-    private final Scanner scanner;
+    private final InputLogger scanner;
     private final LeasingContractService contractService;
 
 
 
 
 
-    public LeasingContractController(Scanner scanner, LeasingContractService leasingContractService) {
+    public LeasingContractController(InputLogger scanner, LeasingContractService leasingContractService) {
         this.scanner = scanner;
         this.contractService = leasingContractService;
 

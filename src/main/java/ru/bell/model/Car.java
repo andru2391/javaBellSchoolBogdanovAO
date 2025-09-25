@@ -2,8 +2,6 @@ package ru.bell.model;
 //●	Car - автомобиль
 //○	Поля: VIN, марка, модель, год выпуска, стоимость, статус (доступен/в лизинге)
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import ru.bell.model.enums.CarStatus;
 
 import java.math.BigDecimal;
@@ -17,12 +15,7 @@ public class Car {
     private CarStatus status;
 
 
-    public Car(@JsonProperty("vin") String VINNumber,
-               @JsonProperty("brand") String brand,
-               @JsonProperty("model") String model,
-               @JsonProperty("year") int yearOfManufacture,
-               @JsonProperty("price") BigDecimal price,
-               @JsonProperty("status") CarStatus status) {
+    public Car(String VINNumber, String brand, String model, int yearOfManufacture, BigDecimal price, CarStatus status) {
         this.VINNumber = VINNumber;
         this.brand = brand;
         this.model = model;

@@ -9,6 +9,7 @@ import ru.bell.model.enums.ContractStatus;
 import ru.bell.model.enums.PaymentStatus;
 import ru.bell.repositories.LeasingContractRepository;
 import ru.bell.repositories.PaymentRepository;
+import ru.bell.utils.LogUtil;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -35,10 +36,22 @@ public class LeasingContractService {
         Client client = clientService.findClientByPassport(clientPassport);
         Car car = carService.findCarByVin(carVIN);
 
-        if (client == null) throw new IllegalArgumentException("Клиент не найден");
-        if (car == null) throw new IllegalArgumentException("Автомобиль не найден");
-        if (car.getStatus() != CarStatus.AVAILABLE) throw new IllegalArgumentException("Автомобиль недоступен");
-        if (initialPayment.compareTo(car.getPrice()) >= 0) throw new IllegalArgumentException("Взнос должен быть меньше стоимости авто");
+        if (client == null) {
+            LogUtil.ERROR_LOGGER.error("Клиент не найден: {}", client);
+            throw new IllegalArgumentException("Клиент не найден");
+        }
+        if (car == null) {
+            LogUtil.ERROR_LOGGER.error("Автомобиль не найден: {}", car);
+            throw new IllegalArgumentException("Автомобиль не найден");
+        }
+        if (car.getStatus() != CarStatus.AVAILABLE) {
+            LogUtil.ERROR_LOGGER.error("Автомобиль недоступен: {}", car.getStatus());
+            throw new IllegalArgumentException("Автомобиль недоступен");
+        }
+        if (initialPayment.compareTo(car.getPrice()) >= 0) {
+            LogUtil.ERROR_LOGGER.error("Взнос должен быть меньше стоимости авто. Взнос: {} Стоимость авто: {}", initialPayment, car.getPrice());
+            throw new IllegalArgumentException("Взнос должен быть меньше стоимости авто");
+        }
 
         String contractNumber = String.format("%03d", nextContractNumber++);
         LeasingContract contract = new LeasingContract(contractNumber, car, client,
@@ -81,6 +94,7 @@ public class LeasingContractService {
     public LeasingContract getContractByNumber(String contractNumber) {
         LeasingContract contract = contractRepository.getContractByNumber(contractNumber);
         if (contract == null) {
+            LogUtil.ERROR_LOGGER.error("Договор не найден: {}", contractNumber);
             System.out.println("Договор с номером " + contractNumber + " не найден");
         }
         return contract;
@@ -89,6 +103,7 @@ public class LeasingContractService {
     public void displayContractDetails(String contractNumber) {
         LeasingContract contract = getContractByNumber(contractNumber);
         if (contract == null) {
+            LogUtil.ERROR_LOGGER.error("Договор не найден: {}", contractNumber);
             System.out.println("Договор не найден");
             return;
         }
@@ -127,6 +142,7 @@ public class LeasingContractService {
     public List<LeasingContract> getClientContracts(String clientPassport) {
         List<LeasingContract> clientContracts = contractRepository.getClientContracts(clientPassport);
         if (clientContracts.isEmpty()) {
+            LogUtil.ERROR_LOGGER.error("Договор для клиента с паспортом {} не найдены", clientPassport);
             System.out.println("Договоры для клиента с паспортом " + clientPassport + " не найдены");
         }
         return clientContracts;
