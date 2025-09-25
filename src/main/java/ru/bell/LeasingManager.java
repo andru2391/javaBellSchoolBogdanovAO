@@ -25,19 +25,15 @@ public class LeasingManager {
     public LeasingManager() {
         this.scanner = new Scanner(System.in);
 
-        // Сначала создаем репозитории (они независимы)
         LeasingContractRepository contractRepository = new LeasingContractRepository();
         PaymentRepository paymentRepository = new PaymentRepository();
 
-        // Потом сервисы
         CarService carService = new CarService();
         ClientService clientService = new ClientService();
 
-        // Сервисы получают репозитории, а не другие сервисы
         LeasingContractService contractService = new LeasingContractService(carService, clientService, contractRepository, paymentRepository);
         PaymentService paymentService = new PaymentService(paymentRepository, contractRepository);
 
-        // Контроллеры получают готовые сервисы
         this.carController = new CarController(scanner, carService);
         this.clientController = new ClientController(scanner, clientService);
         this.paymentController = new PaymentController(scanner, paymentService);
