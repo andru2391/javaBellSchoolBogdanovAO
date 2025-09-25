@@ -42,6 +42,7 @@ class CarServiceTest extends BaseTest{
 
         verify(carRepository, never()).addCar(car); // Не добавляем дубликат
     }
+
     @Test
     void isValidVIN_WithValidVIN_ShouldReturnTrue() {
         assertTrue(CarService.isValidVIN("1HGCM82633A123456"));
