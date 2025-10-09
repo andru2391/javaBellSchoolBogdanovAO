@@ -1,17 +1,19 @@
 package ru.bell.repositories;
 
+import org.springframework.stereotype.Repository;
 import ru.bell.model.LeasingContract;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import ru.bell.utils.LogUtil;
+import ru.bell.model.enums.ContractStatus;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Repository
 public class LeasingContractRepository {
     private static final String CONTRACTS_JSON_FILE = "data/contracts.json";
     private List<LeasingContract> contracts;
@@ -23,89 +25,65 @@ public class LeasingContractRepository {
         this.contracts = loadContractsFromJsonFile();
     }
 
-    // Добавить договор
-    public boolean addContract(LeasingContract contract) {
-        contracts.add(contract);
-        return saveContractsToJsonFile();
+    public LeasingContract save(LeasingContract leasingContract) {
+        contracts.removeIf(c -> c.getContractNumber().equals(leasingContract.getContractNumber()));
+        contracts.add(leasingContract);
+        saveContractsToJsonFile();
+        return leasingContract;
     }
 
-    // Получить все договоры
-    public List<LeasingContract> getAllContracts() {
+    public List<LeasingContract> findAll() {
         return new ArrayList<>(contracts);
     }
 
-    // Получить активные договоры
-    public List<LeasingContract> getActiveContracts() {
+    public Optional<LeasingContract> findById(String contractNumber) {
         return contracts.stream()
-                .filter(contract -> contract.getContractStatus() == ru.bell.model.enums.ContractStatus.ACTIVE)
+                .filter(leasingContract -> leasingContract.getContractNumber().equals(contractNumber))
+                .findFirst();
+    }
+
+    public List<LeasingContract> findActiveContracts() {
+        return contracts.stream()
+                .filter(leasingContract -> leasingContract.getContractStatus() == ContractStatus.ACTIVE)
                 .collect(Collectors.toList());
     }
 
-    // Найти договор по номеру
-    public LeasingContract getContractByNumber(String contractNumber) {
-        return contracts.stream()
-                .filter(contract -> contract.getContractNumber().equals(contractNumber))
-                .findFirst()
-                .orElse(null);
-    }
 
-    // Найти договоры клиента по паспорту
-    public List<LeasingContract> getClientContracts(String clientPassport) {
+    public List<LeasingContract> findByClientId(Integer clientId) {
         return contracts.stream()
-                .filter(contract -> contract.getClient().getPassportNumber().equals(clientPassport))
+                .filter(leasingContract -> {
+                    Integer contractClientId = leasingContract.getClient().getId();
+                    return contractClientId != null && contractClientId.equals(clientId);
+                })
                 .collect(Collectors.toList());
     }
 
-    // Найти следующий номер договора
-    public int findNextContractNumber() {
-        if (contracts.isEmpty()) {
-            return 1;
-        }
-
-        int maxNumber = 0;
-        for (LeasingContract contract : contracts) {
-            try {
-                String numberStr = contract.getContractNumber();
-                int number = Integer.parseInt(numberStr);
-                if (number > maxNumber) {
-                    maxNumber = number;
-                }
-            } catch (NumberFormatException e) {
-                // Пропускаем некорректные номера
-            }
-        }
-
-        return maxNumber + 1;
+    public void closeContract(String contractNumber) {
+        findById(contractNumber).ifPresent(leasingContract -> {
+            leasingContract.setContractStatus(ContractStatus.COMPLETED);
+            save(leasingContract);
+        });
     }
 
-    // Сохранение данных
-    public boolean saveContractsToJsonFile() {
+    private boolean saveContractsToJsonFile() {
         try {
             objectMapper.writeValue(new File(CONTRACTS_JSON_FILE), contracts);
             return true;
         } catch (IOException e) {
-            LogUtil.ERROR_LOGGER.error("Ошибка при сохранении договоров: {}", e.getMessage());
-            System.out.println("Ошибка при сохранении договоров: " + e.getMessage());
-            return false;
+            throw new RuntimeException("Ошибка при сохранении договоров: " + e.getMessage(), e);
         }
     }
 
-    // Загрузка данных
     private List<LeasingContract> loadContractsFromJsonFile() {
         File file = new File(CONTRACTS_JSON_FILE);
         if (!file.exists() || file.length() == 0) {
             return new ArrayList<>();
         }
-
         try {
             LeasingContract[] contractsArray = objectMapper.readValue(file, LeasingContract[].class);
-            if (contractsArray != null) {
-                return new ArrayList<>(Arrays.asList(contractsArray));
-            }
+            return new ArrayList<>(List.of(contractsArray));
         } catch (IOException e) {
-            LogUtil.ERROR_LOGGER.error("Ошибка при загрузке договоров: {}", e.getMessage());
-            System.out.println("Ошибка при загрузке договоров: " + e.getMessage());
+            throw new RuntimeException("Ошибка при загрузке договоров: " + e.getMessage(), e);
         }
-        return new ArrayList<>();
     }
 }

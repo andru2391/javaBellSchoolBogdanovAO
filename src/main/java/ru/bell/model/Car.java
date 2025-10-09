@@ -1,19 +1,35 @@
 package ru.bell.model;
-//●	Car - автомобиль
-//○	Поля: VIN, марка, модель, год выпуска, стоимость, статус (доступен/в лизинге)
 
+import jakarta.persistence.*;
 import ru.bell.model.enums.CarStatus;
 
 import java.math.BigDecimal;
 
+@Entity
+@Table(name = "cars")
 public class Car {
+    @Id
+    @Column(name = "vin", nullable = false, length = 17)
     private String VINNumber;
+
+    @Column(name = "brand", nullable = false, length = 50)
     private String brand;
+
+    @Column(name = "model", nullable = false, length = 50)
     private String model;
+
+    @Column(name = "year_of_manufacture", nullable = false)
     private int yearOfManufacture;
+
+    @Column(name = "price", nullable = false, precision = 15, scale = 2)
     private BigDecimal price;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
     private CarStatus status;
 
+    public Car() {
+    }
 
     public Car(String VINNumber, String brand, String model, int yearOfManufacture, BigDecimal price, CarStatus status) {
         this.VINNumber = VINNumber;

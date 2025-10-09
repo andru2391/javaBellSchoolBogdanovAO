@@ -1,172 +1,69 @@
 package ru.bell.services;
 
-import ru.bell.model.LeasingContract;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.bell.model.Payment;
-import ru.bell.model.enums.ContractStatus;
 import ru.bell.model.enums.PaymentStatus;
-import ru.bell.repositories.LeasingContractRepository;
 import ru.bell.repositories.PaymentRepository;
-import ru.bell.utils.LogUtil;
 
 import java.math.BigDecimal;
 import java.util.List;
 
+@Service
+@Transactional
 public class PaymentService {
 
     private final PaymentRepository paymentRepository;
-    private final LeasingContractRepository leasingContractRepository;
+    private final LeasingContractService leasingContractService;
 
-    public PaymentService(PaymentRepository paymentRepository, LeasingContractRepository leasingContractRepository) {
+    public PaymentService(PaymentRepository paymentRepository,
+                          LeasingContractService leasingContractService) {
         this.paymentRepository = paymentRepository;
-        this.leasingContractRepository = leasingContractRepository;
+        this.leasingContractService = leasingContractService;
     }
 
-    // Регистрация платежа
-    public boolean registerPayment(String contractNumber, int paymentNumber, BigDecimal paidAmount) {
-        LeasingContract contract = leasingContractRepository.getContractByNumber(contractNumber);
-        if (contract == null) {
-            LogUtil.ERROR_LOGGER.error("Договор с номером {} не найден! ", contractNumber);
-            System.out.println("Договор не найден!");
-            return false;
+    public Payment registerPayment(String contractNumber, Integer paymentNumber, BigDecimal amount) {
+        // Проверяем существование договора
+        if (!leasingContractService.contractExists(contractNumber)) {
+            throw new IllegalArgumentException("Договор не найден");
         }
 
-        // Получаем платеж из репозитория вместо договора
-        List<Payment> payments = paymentRepository.getPaymentScheduleByContractNumber(contractNumber);
-        Payment payment = findPaymentByNumber(payments, paymentNumber);
-
+        // Ищем платеж
+        Payment payment = paymentRepository.findByContractNumberAndPaymentNumber(contractNumber, paymentNumber);
         if (payment == null) {
-            LogUtil.ERROR_LOGGER.error("Платеж с номером {} не найден! ", paymentNumber);
-            System.out.println("Платеж с таким номером не найден!");
-            return false;
+            throw new IllegalArgumentException("Платеж не найден");
         }
 
         if (payment.getStatus() == PaymentStatus.PAID) {
-            LogUtil.ERROR_LOGGER.error("Платеж с номером {} уже оплачен! ", paymentNumber);
-            System.out.println("Этот платеж уже оплачен!");
-            return false;
+            throw new IllegalArgumentException("Платеж уже оплачен");
         }
 
-        // Проверяем соответствие суммы
-        if (!isPaymentAmountValid(payment, paidAmount)) {
-            LogUtil.ERROR_LOGGER.error("Ошибка: Сумма платежа не соответствует требуемой! Требуется: {} ₽. Оплачено: {} ₽. ", payment.getPaymentSum(), paidAmount);
-            System.out.println("Ошибка: Сумма платежа не соответствует требуемой!");
-            System.out.println("Требуется: " + payment.getPaymentSum() + " ₽");
-            System.out.println("Оплачено: " + paidAmount + " ₽");
-            return false;
+        if (payment.getPaymentSum().compareTo(amount) != 0) {
+            throw new IllegalArgumentException("Сумма платежа не соответствует требуемой: " + payment.getPaymentSum());
         }
 
-        // Обновляем статус платежа через репозиторий
-        boolean updated = paymentRepository.updatePaymentStatus(contractNumber, paymentNumber, PaymentStatus.PAID);
-        if (updated) {
-            System.out.println("Платеж успешно зарегистрирован!");
-
-            // Проверяем, все ли платежи оплачены
-            checkIfContractCompleted(contract);
-            return true;
-        } else {
-            LogUtil.ERROR_LOGGER.error("Ошибка при обновлении статуса платежа номер {}! ", paymentNumber);
-            System.out.println("Ошибка при обновлении статуса платежа!");
-            return false;
-        }
+        // Обновляем статус
+        payment.setStatus(PaymentStatus.PAID);
+        return paymentRepository.save(payment);
     }
 
-    // Метод для получения информации о платежах
-    public void displayPendingPayments(String contractNumber) {
+    public List<Payment> getPaymentsByContract(String contractNumber) {
+        return paymentRepository.findByContractNumber(contractNumber);
+    }
 
-        if (contractNumber == null) {
-            System.out.println("Договор не найден!");
-            return;
-        }
+    public List<Payment> getPendingPayments(String contractNumber) {
+        return paymentRepository.findByContractNumberAndStatus(contractNumber, PaymentStatus.NOT_PAID);
+    }
 
-        // Получаем платежи из репозитория
-        List<Payment> payments = paymentRepository.getPaymentScheduleByContractNumber(contractNumber);
-
-        System.out.println("\nПредстоящие платежи по договору " + contractNumber + ":");
-        boolean hasPendingPayments = false;
-
+    // Метод для создания графика платежей (вызывается из LeasingContractService)
+    public void createPaymentSchedule(String contractNumber, List<Payment> payments) {
         for (Payment payment : payments) {
-            if (payment.getStatus() == PaymentStatus.NOT_PAID) {
-                System.out.printf("Платеж %d: %s ₽%n",
-                        payment.getPaymentNumber(),
-                        payment.getPaymentSum());
-                hasPendingPayments = true;
-            }
-        }
-
-        if (!hasPendingPayments) {
-            System.out.println("Все платежи уже оплачены!");
+            Payment newPayment = new Payment(contractNumber, payment.getPaymentNumber(), payment.getPaymentSum());
+            paymentRepository.save(newPayment);
         }
     }
 
-    // Вспомогательный метод для поиска платежа по номеру
-    private Payment findPaymentByNumber(List<Payment> payments, int paymentNumber) {
-        for (Payment payment : payments) {
-            if (payment.getPaymentNumber() == paymentNumber) {
-                return payment;
-            }
-        }
-        return null;
-    }
-
-    // Вспомогательный метод для проверки суммы платежа
-    private boolean isPaymentAmountValid(Payment payment, BigDecimal paidAmount) {
-        return paidAmount != null && paidAmount.compareTo(payment.getPaymentSum()) == 0;
-    }
-
-    private void checkIfContractCompleted(LeasingContract contract) {
-        // Получаем актуальные данные из репозитория
-        List<Payment> payments = paymentRepository.getPaymentScheduleByContractNumber(contract.getContractNumber());
-
-        boolean allPaymentsPaid = payments.stream()
-                .allMatch(p -> p.getStatus() == PaymentStatus.PAID);
-
-        if (allPaymentsPaid) {
-            contract.setContractStatus(ContractStatus.COMPLETED);
-            System.out.println("Все платежи оплачены! Договор завершен.");
-        }
-    }
-
-    public boolean savePaymentScheduleForContract(LeasingContract contract) {
-        if (contract == null) {
-            return false;
-        }
-
-        String contractNumber = contract.getContractNumber();
-        List<Payment> paymentSchedule = contract.getPaymentSchedule();
-
-        if (contractNumber == null || paymentSchedule == null || paymentSchedule.isEmpty()) {
-            LogUtil.ERROR_LOGGER.error("Ошибка: Нельзя сохранить пустой график платежей для договора: {}", contractNumber);
-            System.out.println("Ошибка: Нельзя сохранить пустой график платежей для договора " + contractNumber);
-            return false;
-        }
-
-        boolean saved = paymentRepository.savePaymentSchedule(contractNumber, paymentSchedule);
-        if (saved) {
-            System.out.println("График платежей для договора " + contractNumber + " успешно сохранен");
-        } else {
-            LogUtil.ERROR_LOGGER.error("Ошибка при сохранении графика платежей для договора: {}", contractNumber);
-            System.out.println("Ошибка при сохранении графика платежей для договора: " + contractNumber);
-        }
-        return saved;
-    }
-
-    // Дополнительный метод для отображения полного графика платежей
-    public void displayFullPaymentSchedule(String contractNumber) {
-        List<Payment> payments = paymentRepository.getPaymentScheduleByContractNumber(contractNumber);
-
-        if (payments.isEmpty()) {
-            LogUtil.ERROR_LOGGER.error("График платежей для договора: {} не найден!", contractNumber);
-            System.out.println("График платежей для договора " + contractNumber + " не найден!");
-            return;
-        }
-
-        System.out.println("\nПолный график платежей по договору " + contractNumber + ":");
-        for (Payment payment : payments) {
-            String statusText = (payment.getStatus() == PaymentStatus.PAID) ? "Оплачен" : "Не оплачен";
-            System.out.printf("Платеж %d: %s ₽ [%s]%n",
-                    payment.getPaymentNumber(),
-                    payment.getPaymentSum(),
-                    statusText);
-        }
+    public boolean contractExists(String contractNumber) {
+        return leasingContractService.contractExists(contractNumber);
     }
 }

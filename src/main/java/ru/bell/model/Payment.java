@@ -1,57 +1,55 @@
 package ru.bell.model;
-//●	Payment - платёж по договору
-//○	Поля: номер платежа, сумма, статус (оплачен/не оплачен)
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.*;
 import ru.bell.model.enums.PaymentStatus;
 
 import java.math.BigDecimal;
 
+@Entity
+@Table(name = "payments")
 public class Payment {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "contract_number", nullable = false, length = 20)
+    private String contractNumber;
+
+    @Column(name = "payment_number", nullable = false)
     private int paymentNumber;
+
+    @Column(name = "amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal paymentSum;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
     private PaymentStatus status;
 
     public Payment() {
+        this.status = PaymentStatus.NOT_PAID;
     }
 
-    @JsonCreator
-    public Payment(int paymentNumber, BigDecimal paymentSum) {
+    public Payment(String contractNumber, int paymentNumber, BigDecimal paymentSum) {
+        this.contractNumber = contractNumber;
         this.paymentNumber = paymentNumber;
         this.paymentSum = paymentSum;
         this.status = PaymentStatus.NOT_PAID;
     }
 
-    public int getPaymentNumber() {
-        return paymentNumber;
-    }
-    public void setPaymentNumber(int paymentNumber) {
-        this.paymentNumber = paymentNumber;
-    }
+    // Геттеры и сеттеры
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
-    public BigDecimal getPaymentSum() {
-        return paymentSum;
-    }
-    public void setPaymentSum(BigDecimal paymentSum) {
-        this.paymentSum = paymentSum;
-    }
+    public String getContractNumber() { return contractNumber; }
+    public void setContractNumber(String contractNumber) { this.contractNumber = contractNumber; }
 
-    public PaymentStatus getStatus() {
-        return status;
-    }
-    public void setStatus(PaymentStatus status) {
-        this.status = status;
-    }
+    public int getPaymentNumber() { return paymentNumber; }
+    public void setPaymentNumber(int paymentNumber) { this.paymentNumber = paymentNumber; }
 
+    public BigDecimal getPaymentSum() { return paymentSum; }
+    public void setPaymentSum(BigDecimal paymentSum) { this.paymentSum = paymentSum; }
 
-    @Override
-    public String toString() {
-        return "Payment{" +
-                "paymentNumber=" + paymentNumber +
-                ", paymentSum=" + paymentSum +
-                ", status=" + status +
-                '}';
-    }
+    public PaymentStatus getStatus() { return status; }
+    public void setStatus(PaymentStatus status) { this.status = status; }
 }
 

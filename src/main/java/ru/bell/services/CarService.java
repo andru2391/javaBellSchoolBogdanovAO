@@ -1,102 +1,82 @@
 package ru.bell.services;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.bell.model.Car;
 import ru.bell.model.enums.CarStatus;
 import ru.bell.repositories.CarRepository;
-import ru.bell.utils.LogUtil;
 
 import java.util.List;
 
+@Service
+@Transactional
 public class CarService {
+
     private final CarRepository carRepository;
-    public CarService() {
-        this.carRepository = new CarRepository();
-    }
+
 
     public CarService(CarRepository carRepository) {
         this.carRepository = carRepository;
     }
 
     // Добавить автомобиль
-    public boolean addCar(Car newCar) {
+    public Car addCar(Car newCar) {
         // Проверка валидности VIN
         if (!isValidVIN(newCar.getVINNumber())) {
-            return false;
+            throw new IllegalArgumentException("Невалидный VIN: " + newCar.getVINNumber());
         }
 
         // Проверка уникальности VIN
         if (!isVINUnique(newCar.getVINNumber())) {
-            return false;
+            throw new IllegalArgumentException("VIN не уникален: " + newCar.getVINNumber());
         }
 
-        boolean added = carRepository.addCar(newCar);
-        if (added) {
-            System.out.println("Автомобиль успешно добавлен: " + newCar.getBrand() + " " + newCar.getModel());
-        }
-        return added;
+        // Сохраняем и возвращаем объект
+        return carRepository.save(newCar);
     }
 
     // Получить все автомобили
     public List<Car> getAllCars() {
-        return carRepository.getAllCars();
-    }
-
-    // Показать автомобили
-    public void showCars() {
-        for (Car car : getAllCars()) {
-            System.out.println(car);
-        }
+        return carRepository.findAll();
     }
 
     // Поиск автомобилей по критериям
-    public List<Car> findCarsByCriteria(String brandFilter, String modelFilter, Integer yearFilter) {
-        List<Car> result = carRepository.findCarsByCriteria(brandFilter, modelFilter, yearFilter);
-        if (result == null) {
-            System.out.println("Автомобили по заданным критериям не найдены");
-        }
+    public List<Car> findCarsByCriteria(String brand, String model, Integer year) {
+        List<Car> result = carRepository.findByBrandAndModelAndYearOfManufacture(brand, model, year);
         return result;
     }
 
     // Найти автомобиль по VIN
     public Car findCarByVin(String vin) {
-        Car car = carRepository.findCarByVin(vin);
-        if (car == null) {
-            System.out.println("Автомобиль с VIN " + vin + " не найден");
-        }
-        return car;
+        return carRepository.findById(vin)
+                .orElse(null); // Spring Data возвращает Optional
     }
 
     // Проверить уникальность VIN
     public boolean isVINUnique(String vin) {
-        boolean isUnique = carRepository.isVINUnique(vin);
-        if (!isUnique) {
-            LogUtil.ERROR_LOGGER.error("Неуникальный VIN: {}", vin);
-            System.out.println("Ошибка! VIN не уникален!");
-        }
-        return isUnique;
+        return !carRepository.existsByVINNumber(vin);
     }
 
     // Валидация VIN
-    public static boolean isValidVIN(String vin) {
+    public boolean isValidVIN(String vin) {
         String cleaned = vin.replaceAll("[\\s-]", "");
         String VINRegex = "[A-HJ-NPR-Z0-9]{17}";
-        boolean isValid = cleaned.matches(VINRegex);
-        if (!isValid) {
-            LogUtil.ERROR_LOGGER.error("Невалидный VIN: {}", vin);
-            System.out.println("VIN не валиден!");
-        }
-        return isValid;
+        return cleaned.matches(VINRegex);
     }
 
-
-    public boolean updateCarStatus(String vin, CarStatus newStatus) {
-        boolean updated = carRepository.updateCarStatus(vin, newStatus);
-        if (updated) {
-            System.out.println("Статус автомобиля VIN " + vin + " изменен на: " + newStatus);
-        } else {
-            System.out.println("Не удалось обновить статус автомобиля VIN " + vin);
-            LogUtil.ERROR_LOGGER.error("Не удалось обновить статус автомобиля VIN: {}", vin);
+    // Обновить статус автомобиля
+    public Car updateCarStatus(String vin, CarStatus newStatus) {
+        Car car = findCarByVin(vin);
+        if (car == null) {
+            throw new IllegalArgumentException("Автомобиль с VIN " + vin + " не найден");
         }
-        return updated;
+
+        car.setStatus(newStatus);
+        return carRepository.save(car);
+    }
+
+    // Дополнительный метод для получения доступных автомобилей
+    public List<Car> findAvailableCars() {
+        return carRepository.findByStatus(CarStatus.AVAILABLE);
     }
 }
