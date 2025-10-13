@@ -52,10 +52,12 @@ public class LeasingContractService {
                 contractDuration, initialPayment, interestRate, ContractStatus.ACTIVE, new ArrayList<>());
 
         leasingContract.generatePaymentSchedule();
+
         for (Payment payment : leasingContract.getPaymentSchedule()) {
-            Payment newPayment = new Payment(contractNumber, payment.getPaymentNumber(), payment.getPaymentSum());
-            paymentRepositoryJdbc.save(newPayment);
+            payment.setContractNumber(contractNumber);
+            paymentRepositoryJdbc.save(payment);
         }
+
         carService.updateCarStatus(car.getVINNumber(), CarStatus.LEASED);
 
         return leasingContractRepository.save(leasingContract);
