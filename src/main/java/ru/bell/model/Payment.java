@@ -1,28 +1,20 @@
 package ru.bell.model;
 
-import jakarta.persistence.*;
+
 import ru.bell.model.enums.PaymentStatus;
 
 import java.math.BigDecimal;
 
-@Entity
-@Table(name = "payments")
 public class Payment {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     private Long id;
 
-    @Column(name = "contract_number", nullable = false, length = 20)
     private String contractNumber;
 
-    @Column(name = "payment_number", nullable = false)
     private int paymentNumber;
 
-    @Column(name = "amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal paymentSum;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 20)
     private PaymentStatus status;
 
     public Payment() {

@@ -4,7 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.bell.model.Car;
 import ru.bell.model.enums.CarStatus;
-import ru.bell.repositories.CarRepository;
+import ru.bell.repositories.CarRepositoryJdbc;
 
 import java.util.List;
 
@@ -12,10 +12,10 @@ import java.util.List;
 @Transactional
 public class CarService {
 
-    private final CarRepository carRepository;
+    private final CarRepositoryJdbc carRepository;
 
 
-    public CarService(CarRepository carRepository) {
+    public CarService(CarRepositoryJdbc carRepository) {
         this.carRepository = carRepository;
     }
 
@@ -42,19 +42,18 @@ public class CarService {
 
     // Поиск автомобилей по критериям
     public List<Car> findCarsByCriteria(String brand, String model, Integer year) {
-        List<Car> result = carRepository.findByBrandAndModelAndYearOfManufacture(brand, model, year);
+        List<Car> result = carRepository.findByBrandModelYear(brand, model, year);
         return result;
     }
 
     // Найти автомобиль по VIN
     public Car findCarByVin(String vin) {
-        return carRepository.findById(vin)
-                .orElse(null); // Spring Data возвращает Optional
+        return carRepository.findByVin(vin);
     }
 
     // Проверить уникальность VIN
     public boolean isVINUnique(String vin) {
-        return !carRepository.existsByVINNumber(vin);
+        return !carRepository.existsByVin(vin);
     }
 
     // Валидация VIN

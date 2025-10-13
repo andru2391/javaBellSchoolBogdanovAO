@@ -1,6 +1,8 @@
 package ru.bell.controllers;
 
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
 import ru.bell.dto.CarRequest;
 import ru.bell.model.Car;
@@ -14,6 +16,7 @@ import java.util.List;
 public class CarController {
 
     private final CarService carService;
+    private static final Logger logger = LoggerFactory.getLogger(CarController.class);
 
 
     public CarController(CarService carService) {
@@ -23,6 +26,7 @@ public class CarController {
     // POST /api/cars - добавить автомобиль
     @PostMapping
     public Car addCar(@Valid @RequestBody CarRequest request) {
+        logger.info("POST /api/cars - создание автомобиля: {}", request.getVin());
         // Преобразуем DTO в Entity
         Car car = new Car(
                 request.getVin(),
@@ -38,6 +42,7 @@ public class CarController {
     // GET /api/cars - список всех автомобилей
     @GetMapping
     public List<Car> getAllCars() {
+        logger.info("GET /api/cars - Получение всех автомобилей");
         return carService.getAllCars();
     }
 
@@ -47,12 +52,14 @@ public class CarController {
             @RequestParam String brand,
             @RequestParam String model,
             @RequestParam int year) {
+        logger.info("GET /api/cars/search - Поиск автомобилей по критериям {} - {} - {}", brand, model, year);
         return carService.findCarsByCriteria(brand, model, year);
     }
 
     // GET /api/cars/available - доступные авто
     @GetMapping("/available")
     public List<Car> getAvailableCars() {
+        logger.info("GET /api/cars/available - Получение всех доступных автомобилей");
         return carService.findAvailableCars();
     }
 }

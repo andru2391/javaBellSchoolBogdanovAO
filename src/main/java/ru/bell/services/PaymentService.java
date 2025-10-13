@@ -4,7 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.bell.model.Payment;
 import ru.bell.model.enums.PaymentStatus;
-import ru.bell.repositories.PaymentRepository;
+import ru.bell.repositories.PaymentRepositoryJdbc;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -13,10 +13,10 @@ import java.util.List;
 @Transactional
 public class PaymentService {
 
-    private final PaymentRepository paymentRepository;
+    private final PaymentRepositoryJdbc paymentRepository;
     private final LeasingContractService leasingContractService;
 
-    public PaymentService(PaymentRepository paymentRepository,
+    public PaymentService(PaymentRepositoryJdbc paymentRepository,
                           LeasingContractService leasingContractService) {
         this.paymentRepository = paymentRepository;
         this.leasingContractService = leasingContractService;

@@ -58,8 +58,6 @@ public class LeasingContract {
         BigDecimal divider = temp.subtract(BigDecimal.ONE);
         BigDecimal monthlyPayment = financingAmount.multiply(monthlyRate).divide(divider, 10, BigDecimal.ROUND_HALF_UP);
 
-
-
         for (int i = 1; i <= contractDuration; i++) {
             Payment payment = new Payment(this.contractNumber, i, monthlyPayment);
             paymentSchedule.add(payment);

@@ -3,7 +3,7 @@ package ru.bell.services;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.bell.model.Client;
-import ru.bell.repositories.ClientRepository;
+import ru.bell.repositories.ClientRepositoryJdbc;
 
 import java.util.List;
 
@@ -11,9 +11,9 @@ import java.util.List;
 @Transactional
 public class ClientService {
 
-    private final ClientRepository clientRepository;
+    private final ClientRepositoryJdbc clientRepository;
 
-    public ClientService(ClientRepository clientRepository) {
+    public ClientService(ClientRepositoryJdbc clientRepository) {
         this.clientRepository = clientRepository;
     }
 
@@ -47,6 +47,11 @@ public class ClientService {
 
     public boolean isPassportUnique(String passportNumber) {
         return !clientRepository.existsByPassportNumber(passportNumber);
+    }
+
+
+    public Client findClientById(Integer id) {
+        return clientRepository.findById(id);
     }
 
     public boolean isValidPassport(String passportNumber) {

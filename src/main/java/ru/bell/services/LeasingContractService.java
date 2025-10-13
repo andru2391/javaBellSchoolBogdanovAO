@@ -1,12 +1,15 @@
 package ru.bell.services;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.bell.model.Car;
 import ru.bell.model.Client;
 import ru.bell.model.LeasingContract;
+import ru.bell.model.Payment;
 import ru.bell.model.enums.CarStatus;
 import ru.bell.model.enums.ContractStatus;
 import ru.bell.repositories.LeasingContractRepository;
+import ru.bell.repositories.PaymentRepositoryJdbc;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -18,15 +21,20 @@ public class LeasingContractService {
     private final LeasingContractRepository leasingContractRepository;
     private final CarService carService;
     private final ClientService clientService;
+    private final PaymentRepositoryJdbc paymentRepositoryJdbc;
 
     public LeasingContractService(LeasingContractRepository leasingContractRepository,
                                   CarService carService,
-                                  ClientService clientService) {
+                                  ClientService clientService,
+                                  PaymentRepositoryJdbc paymentRepositoryJdbc) {
         this.leasingContractRepository = leasingContractRepository;
         this.carService = carService;
         this.clientService = clientService;
+        this.paymentRepositoryJdbc = paymentRepositoryJdbc;
     }
 
+
+    @Transactional
     public LeasingContract createLeasingContract(String clientPassport, String carVin,
                                                  BigDecimal initialPayment, int contractDuration,
                                                  int interestRate) {
@@ -44,22 +52,30 @@ public class LeasingContractService {
                 contractDuration, initialPayment, interestRate, ContractStatus.ACTIVE, new ArrayList<>());
 
         leasingContract.generatePaymentSchedule();
+        for (Payment payment : leasingContract.getPaymentSchedule()) {
+            Payment newPayment = new Payment(contractNumber, payment.getPaymentNumber(), payment.getPaymentSum());
+            paymentRepositoryJdbc.save(newPayment);
+        }
         carService.updateCarStatus(car.getVINNumber(), CarStatus.LEASED);
 
         return leasingContractRepository.save(leasingContract);
     }
 
+
     public List<LeasingContract> getActiveLeasingContracts() {
         return leasingContractRepository.findActiveContracts();
     }
+
 
     public boolean contractExists(String contractNumber) {
         return leasingContractRepository.findById(contractNumber).isPresent();
     }
 
+
     public List<LeasingContract> getClientLeasingContracts(Integer clientId) {
         return leasingContractRepository.findByClientId(clientId);
     }
+
 
     public LeasingContract closeLeasingContract(String contractNumber) {
         LeasingContract leasingContract = leasingContractRepository.findById(contractNumber)
@@ -75,10 +91,12 @@ public class LeasingContractService {
         return leasingContractRepository.findById(contractNumber).get();
     }
 
+
     public LeasingContract getLeasingContractByNumber(String contractNumber) {
         return leasingContractRepository.findById(contractNumber)
                 .orElseThrow(() -> new IllegalArgumentException("Договор не найден"));
     }
+
 
     private String generateContractNumber() {
         List<LeasingContract> allLeasingContracts = leasingContractRepository.findAll();
