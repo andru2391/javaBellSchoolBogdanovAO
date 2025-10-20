@@ -4,12 +4,14 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
-import ru.bell.dto.CarRequest;
+import ru.bell.dto.request.CarRequest;
+import ru.bell.dto.response.CarResponse;
 import ru.bell.model.Car;
 import ru.bell.model.enums.CarStatus;
 import ru.bell.services.CarService;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/cars")
@@ -25,7 +27,7 @@ public class CarController {
 
     // POST /api/cars - добавить автомобиль
     @PostMapping
-    public Car addCar(@Valid @RequestBody CarRequest request) {
+    public CarResponse addCar(@Valid @RequestBody CarRequest request) {
         logger.info("POST /api/cars - создание автомобиля: {}", request.getVin());
         // Преобразуем DTO в Entity
         Car car = new Car(
@@ -36,30 +38,38 @@ public class CarController {
                 request.getPrice(),
                 CarStatus.AVAILABLE  // статус по умолчанию
         );
-        return carService.addCar(car);
+        Car savedCar = carService.addCar(car);
+        return new CarResponse(savedCar);
     }
+
 
     // GET /api/cars - список всех автомобилей
     @GetMapping
-    public List<Car> getAllCars() {
+    public List<CarResponse> getAllCars() {
         logger.info("GET /api/cars - Получение всех автомобилей");
-        return carService.getAllCars();
+        return carService.getAllCars().stream()
+                .map(CarResponse::new)
+                .collect(Collectors.toList());
     }
 
     // GET /api/cars/search - поиск по критериям
     @GetMapping("/search")
-    public List<Car> searchCars(
+    public List<CarResponse> searchCars(
             @RequestParam String brand,
             @RequestParam String model,
             @RequestParam int year) {
         logger.info("GET /api/cars/search - Поиск автомобилей по критериям {} - {} - {}", brand, model, year);
-        return carService.findCarsByCriteria(brand, model, year);
+        return carService.findCarsByCriteria(brand, model, year).stream()
+                .map(CarResponse::new)
+                .collect(Collectors.toList());
     }
 
     // GET /api/cars/available - доступные авто
     @GetMapping("/available")
-    public List<Car> getAvailableCars() {
+    public List<CarResponse> getAvailableCars() {
         logger.info("GET /api/cars/available - Получение всех доступных автомобилей");
-        return carService.findAvailableCars();
+        return carService.findAvailableCars().stream()
+                .map(CarResponse::new)
+                .collect(Collectors.toList());
     }
 }

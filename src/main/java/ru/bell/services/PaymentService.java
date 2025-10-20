@@ -2,9 +2,12 @@ package ru.bell.services;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.bell.dto.response.LeasingContractResponse;
+import ru.bell.model.LeasingContract;
 import ru.bell.model.Payment;
 import ru.bell.model.enums.PaymentStatus;
-import ru.bell.repositories.PaymentRepositoryJdbc;
+import ru.bell.repositories.LeasingContractRepositoryJson;
+import ru.bell.repositories.PaymentRepositoryJpa;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -13,13 +16,16 @@ import java.util.List;
 @Transactional
 public class PaymentService {
 
-    private final PaymentRepositoryJdbc paymentRepository;
+    private final PaymentRepositoryJpa paymentRepository;
     private final LeasingContractService leasingContractService;
+    private final LeasingContractRepositoryJson leasingContractRepositoryJson;
 
-    public PaymentService(PaymentRepositoryJdbc paymentRepository,
-                          LeasingContractService leasingContractService) {
+    public PaymentService(PaymentRepositoryJpa paymentRepository,
+                          LeasingContractService leasingContractService,
+                          LeasingContractRepositoryJson leasingContractRepositoryJson) {
         this.paymentRepository = paymentRepository;
         this.leasingContractService = leasingContractService;
+        this.leasingContractRepositoryJson = leasingContractRepositoryJson;
     }
 
     public Payment registerPayment(String contractNumber, Integer paymentNumber, BigDecimal amount) {
@@ -29,7 +35,7 @@ public class PaymentService {
         }
 
         // Ищем платеж
-        Payment payment = paymentRepository.findByContractNumberAndPaymentNumber(contractNumber, paymentNumber);
+        Payment payment = paymentRepository.findByIdContractContractNumberAndIdPaymentNumber(contractNumber, paymentNumber);
         if (payment == null) {
             throw new IllegalArgumentException("Платеж не найден");
         }
@@ -44,22 +50,37 @@ public class PaymentService {
 
         // Обновляем статус
         payment.setStatus(PaymentStatus.PAID);
-        return paymentRepository.save(payment);
+        Payment savedPayment = paymentRepository.save(payment);
+
+        checkAndCloseContractIfAllPaymentsPaid(contractNumber);
+
+        // Сохраняем обновленный контракт в JSON
+        LeasingContract contract = leasingContractService.getLeasingContractByNumber(contractNumber);
+        LeasingContractResponse jsonDto = new LeasingContractResponse(contract);
+        leasingContractRepositoryJson.save(jsonDto);
+
+        return savedPayment;
     }
 
     public List<Payment> getPaymentsByContract(String contractNumber) {
-        return paymentRepository.findByContractNumber(contractNumber);
+        return paymentRepository.findByIdContractContractNumber(contractNumber);
     }
 
     public List<Payment> getPendingPayments(String contractNumber) {
-        return paymentRepository.findByContractNumberAndStatus(contractNumber, PaymentStatus.NOT_PAID);
+        return paymentRepository.findByIdContractContractNumberAndStatus(contractNumber, PaymentStatus.NOT_PAID);
     }
 
-    // Метод для создания графика платежей (вызывается из LeasingContractService)
-    public void createPaymentSchedule(String contractNumber, List<Payment> payments) {
-        for (Payment payment : payments) {
-            Payment newPayment = new Payment(contractNumber, payment.getPaymentNumber(), payment.getPaymentSum());
-            paymentRepository.save(newPayment);
+    private void checkAndCloseContractIfAllPaymentsPaid(String contractNumber) {
+        // Получаем все платежи по договору
+        List<Payment> payments = paymentRepository.findByIdContractContractNumber(contractNumber);
+
+        // Проверяем что ВСЕ платежи оплачены
+        boolean allPaymentsPaid = payments.stream()
+                .allMatch(payment -> payment.getStatus() == PaymentStatus.PAID);
+
+        if (allPaymentsPaid) {
+            // Закрываем договор
+            leasingContractService.closeLeasingContract(contractNumber);
         }
     }
 

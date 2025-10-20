@@ -1,11 +1,11 @@
-package ru.bell.dto;
+package ru.bell.dto.request;
 
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 
 
-public class ContractRequest {
+public class LeasingContractRequest {
     @NotBlank(message = "Паспорт клиента обязателен")
     @Pattern(regexp = "[0-9]{10}", message = "Паспорт должен содержать ровно 10 цифр")
     private String clientPassport;

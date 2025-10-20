@@ -1,7 +1,7 @@
 package ru.bell.repositories;
 
 import org.springframework.stereotype.Repository;
-import ru.bell.model.LeasingContract;
+import ru.bell.dto.response.LeasingContractResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import ru.bell.model.enums.ContractStatus;
@@ -14,42 +14,41 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Repository
-public class LeasingContractRepository {
+public class LeasingContractRepositoryJson {
     private static final String CONTRACTS_JSON_FILE = "data/contracts.json";
-    private List<LeasingContract> contracts;
+    private List<LeasingContractResponse> contracts;
     private final ObjectMapper objectMapper;
 
-    public LeasingContractRepository() {
+    public LeasingContractRepositoryJson() {
         this.objectMapper = new ObjectMapper();
         objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
         this.contracts = loadContractsFromJsonFile();
     }
 
-    public LeasingContract save(LeasingContract leasingContract) {
-        contracts.removeIf(c -> c.getContractNumber().equals(leasingContract.getContractNumber()));
-        contracts.add(leasingContract);
+    public LeasingContractResponse save(LeasingContractResponse leasingContractResponse) {
+        contracts.removeIf(c -> c.getContractNumber().equals(leasingContractResponse.getContractNumber()));
+        contracts.add(leasingContractResponse);
         saveContractsToJsonFile();
-        return leasingContract;
+        return leasingContractResponse;
     }
 
-    public List<LeasingContract> findAll() {
+    public List<LeasingContractResponse> findAll() {
         return new ArrayList<>(contracts);
     }
 
-    public Optional<LeasingContract> findById(String contractNumber) {
+    public Optional<LeasingContractResponse> findById(String contractNumber) {
         return contracts.stream()
                 .filter(leasingContract -> leasingContract.getContractNumber().equals(contractNumber))
                 .findFirst();
     }
 
-    public List<LeasingContract> findActiveContracts() {
+    public List<LeasingContractResponse> findActiveContracts() {
         return contracts.stream()
                 .filter(leasingContract -> leasingContract.getContractStatus() == ContractStatus.ACTIVE)
                 .collect(Collectors.toList());
     }
 
-
-    public List<LeasingContract> findByClientId(Integer clientId) {
+    public List<LeasingContractResponse> findByClientId(Integer clientId) {
         return contracts.stream()
                 .filter(leasingContract -> {
                     Integer contractClientId = leasingContract.getClient().getId();
@@ -59,9 +58,9 @@ public class LeasingContractRepository {
     }
 
     public void closeContract(String contractNumber) {
-        findById(contractNumber).ifPresent(leasingContract -> {
-            leasingContract.setContractStatus(ContractStatus.COMPLETED);
-            save(leasingContract);
+        findById(contractNumber).ifPresent(leasingContractResponse -> {
+            leasingContractResponse.setContractStatus(ContractStatus.COMPLETED);
+            save(leasingContractResponse);
         });
     }
 
@@ -74,13 +73,22 @@ public class LeasingContractRepository {
         }
     }
 
-    private List<LeasingContract> loadContractsFromJsonFile() {
+    public boolean saveAll(List<LeasingContractResponse> contracts) {
+        try {
+            objectMapper.writeValue(new File(CONTRACTS_JSON_FILE), contracts);
+            return true;
+        } catch (IOException e) {
+            throw new RuntimeException("Ошибка при сохранении договоров: " + e.getMessage(), e);
+        }
+    }
+
+    private List<LeasingContractResponse> loadContractsFromJsonFile() {
         File file = new File(CONTRACTS_JSON_FILE);
         if (!file.exists() || file.length() == 0) {
             return new ArrayList<>();
         }
         try {
-            LeasingContract[] contractsArray = objectMapper.readValue(file, LeasingContract[].class);
+            LeasingContractResponse[] contractsArray = objectMapper.readValue(file, LeasingContractResponse[].class);
             return new ArrayList<>(List.of(contractsArray));
         } catch (IOException e) {
             throw new RuntimeException("Ошибка при загрузке договоров: " + e.getMessage(), e);

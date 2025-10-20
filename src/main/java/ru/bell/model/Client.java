@@ -1,17 +1,22 @@
 package ru.bell.model;
 
+import jakarta.persistence.*;
 
-
-
-
+@Entity
+@Table(name = "clients")
 public class Client {
 
-    private int id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
 
+    @Column(name = "full_name", nullable = false)
     private String fullName;
 
+    @Column(name = "passport_number", nullable = false, unique = true)
     private String passportNumber;
 
+    @Column(name = "telephone_number", nullable = false)
     private String telephoneNumber;
 
     public Client() {

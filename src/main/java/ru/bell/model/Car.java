@@ -1,23 +1,32 @@
 package ru.bell.model;
 
 
+import jakarta.persistence.*;
 import ru.bell.model.enums.CarStatus;
 
 import java.math.BigDecimal;
 
-
+@Entity
+@Table(name = "cars")
 public class Car {
-
+    @Id
+    @Column(name = "vin")
     private String VINNumber;
 
+    @Column(name = "brand", nullable = false)
     private String brand;
 
+    @Column(name = "model", nullable = false)
     private String model;
 
+    @Column(name = "year_of_manufacture", nullable = false)
     private int yearOfManufacture;
 
+    @Column(name = "price", nullable = false)
     private BigDecimal price;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
     private CarStatus status;
 
     public Car() {

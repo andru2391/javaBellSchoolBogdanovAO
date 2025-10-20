@@ -1,4 +1,4 @@
-package ru.bell.dto;
+package ru.bell.dto.request;
 
 
 import jakarta.validation.constraints.*;

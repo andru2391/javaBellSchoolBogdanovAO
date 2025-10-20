@@ -3,21 +3,44 @@ package ru.bell.model;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.*;
 import ru.bell.model.enums.ContractStatus;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
+@Entity
+@Table(name = "contracts")
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class LeasingContract {
+    @Id
+    @Column(name = "contract_number")
     private String contractNumber;
+
+    @ManyToOne
+    @JoinColumn(name = "vin", nullable = false)
     private Car car;
+
+    @ManyToOne
+    @JoinColumn(name = "client_id", nullable = false)
     private Client client;
+
+    @Column(name = "contract_duration", nullable = false)
     private int contractDuration;
+
+    @Column(name = "initial_payment", nullable = false)
     private BigDecimal initialPayment;
+
+    @Column(name = "interest_rate", nullable = false)
     private int interestRate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "contract_status", nullable = false)
     private ContractStatus contractStatus;
-    private ArrayList<Payment> paymentSchedule;
+
+    @OneToMany(mappedBy = "id.contract", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Payment> paymentSchedule;
 
     public LeasingContract() {
     }
@@ -30,7 +53,7 @@ public class LeasingContract {
                            @JsonProperty("initialPayment") BigDecimal initialPayment,
                            @JsonProperty("interestRate") int interestRate,
                            @JsonProperty("contractStatus") ContractStatus contractStatus,
-                           @JsonProperty("paymentSchedule") ArrayList<Payment> paymentSchedule) {
+                           @JsonProperty("paymentSchedule") List<Payment> paymentSchedule) {
         this.contractNumber = contractNumber;
         this.car = car;
         this.client = client;
@@ -59,7 +82,7 @@ public class LeasingContract {
         BigDecimal monthlyPayment = financingAmount.multiply(monthlyRate).divide(divider, 10, BigDecimal.ROUND_HALF_UP);
 
         for (int i = 1; i <= contractDuration; i++) {
-            Payment payment = new Payment(this.contractNumber, i, monthlyPayment);
+            Payment payment = new Payment(this, i, monthlyPayment);
             paymentSchedule.add(payment);
         }
     }
@@ -138,15 +161,25 @@ public class LeasingContract {
         this.contractStatus = contractStatus;
     }
 
-    public ArrayList<Payment> getPaymentSchedule() {
+    public List<Payment> getPaymentSchedule() {
         return paymentSchedule;
     }
 
-    public void setPaymentSchedule(ArrayList<Payment> paymentSchedule) {
+    public void setPaymentSchedule(List<Payment> paymentSchedule) {
         this.paymentSchedule = paymentSchedule;
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof LeasingContract that)) return false;
+        return Objects.equals(contractNumber, that.contractNumber);
+    }
 
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(contractNumber);
+    }
 
     @Override
     public String toString() {

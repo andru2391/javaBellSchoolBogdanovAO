@@ -4,11 +4,13 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
-import ru.bell.dto.PaymentRequest;
+import ru.bell.dto.request.PaymentRequest;
+import ru.bell.dto.response.PaymentResponse;
 import ru.bell.model.Payment;
 import ru.bell.services.PaymentService;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/payments")
@@ -23,27 +25,32 @@ public class PaymentController {
 
     // POST /api/payments - зарегистрировать платеж
     @PostMapping
-    public Payment registerPayment(@Valid @RequestBody PaymentRequest request) {
+    public PaymentResponse registerPayment(@Valid @RequestBody PaymentRequest request) {
         logger.info("POST /api/payments - регистрация платежа. Договор: {}, Платеж: {}, Сумма: {}",
                 request.getContractNumber(), request.getPaymentNumber(), request.getAmount());
-        return paymentService.registerPayment(
+        Payment payment = paymentService.registerPayment(
                 request.getContractNumber(),
                 request.getPaymentNumber(),
                 request.getAmount()
         );
+        return new PaymentResponse(payment);
     }
 
     // GET /api/payments/contract/{number} - платежи по договору
     @GetMapping("/contract/{contractNumber}")
-    public List<Payment> getPaymentsByContract(@PathVariable String contractNumber) {
+    public List<PaymentResponse> getPaymentsByContract(@PathVariable String contractNumber) {
         logger.info("GET /api/payments/contract/{} - получение платежей по договору", contractNumber);
-        return paymentService.getPaymentsByContract(contractNumber);
+        return paymentService.getPaymentsByContract(contractNumber).stream()
+                .map(PaymentResponse::new)
+                .collect(Collectors.toList());
     }
 
     // GET /api/payments/contract/{number}/pending - ожидающие платежи
     @GetMapping("/contract/{contractNumber}/pending")
-    public List<Payment> getPendingPayments(@PathVariable String contractNumber) {
+    public List<PaymentResponse> getPendingPayments(@PathVariable String contractNumber) {
         logger.info("GET /api/payments/contract/{}/pending - получение ожидающих платежей", contractNumber);
-        return paymentService.getPendingPayments(contractNumber);
+        return paymentService.getPendingPayments(contractNumber).stream()
+                .map(PaymentResponse::new)
+                .collect(Collectors.toList());
     }
 }

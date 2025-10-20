@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
+
+    <changeSet id="1" author="andru2391">
+
+        <!-- Таблица cars -->
+        <createTable tableName="cars">
+            <column name="vin" type="VARCHAR(17)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="brand" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="model" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="year_of_manufacture" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="price" type="DECIMAL(15,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(20)" defaultValue="AVAILABLE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Таблица clients -->
+        <createTable tableName="clients">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="full_name" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="passport_number" type="VARCHAR(10)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="telephone_number" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Таблица contracts -->
+        <createTable tableName="contracts">
+            <column name="contract_number" type="VARCHAR(255)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="vin" type="VARCHAR(17)">
+                <constraints nullable="false"
+                             foreignKeyName="fk_contract_car" references="cars(vin)"/>
+            </column>
+            <column name="client_id" type="BIGINT">
+                <constraints nullable="false"
+                             foreignKeyName="fk_contract_client" references="clients(id)"/>
+            </column>
+            <column name="contract_duration" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="initial_payment" type="DECIMAL(15,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="interest_rate" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="contract_status" type="VARCHAR(20)" defaultValue="ACTIVE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Таблица payments -->
+        <createTable tableName="payments">
+            <column name="contract_number" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="payment_number" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="payment_sum" type="DECIMAL(15,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(20)" defaultValue="NOT_PAID">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Составной первичный ключ для payments -->
+        <addPrimaryKey
+                tableName="payments"
+                columnNames="contract_number, payment_number"
+                constraintName="pk_payments"/>
+
+        <!-- Внешний ключ payments -> contracts -->
+        <addForeignKeyConstraint
+                baseTableName="payments"
+                baseColumnNames="contract_number"
+                referencedTableName="contracts"
+                referencedColumnNames="contract_number"
+                constraintName="fk_payment_contract"/>
+
+    </changeSet>
+</databaseChangeLog>

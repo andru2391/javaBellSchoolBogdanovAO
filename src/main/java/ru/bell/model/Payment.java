@@ -1,47 +1,115 @@
 package ru.bell.model;
 
-
+import jakarta.persistence.*;
 import ru.bell.model.enums.PaymentStatus;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
+import java.util.Objects;
 
+import static jakarta.persistence.FetchType.LAZY;
+
+@Entity
+@Table(name = "payments")
 public class Payment {
 
-    private Long id;
+    @Embeddable
+    public static class PaymentId implements Serializable {
+        @ManyToOne(fetch = LAZY)
+        @JoinColumn(name = "contract_number", nullable = false)
+        private LeasingContract contract;
 
-    private String contractNumber;
+        @Column(name = "payment_number", nullable = false)
+        private Integer paymentNumber;
 
-    private int paymentNumber;
+        public PaymentId() {
+        }
 
+        public PaymentId(LeasingContract contract, Integer paymentNumber) {
+            this.contract = contract;
+            this.paymentNumber = paymentNumber;
+        }
+
+        public LeasingContract getContract() {
+            return contract;
+        }
+
+        public void setContract(LeasingContract contract) {
+            this.contract = contract;
+        }
+
+        public Integer getPaymentNumber() {
+            return paymentNumber;
+        }
+
+        public void setPaymentNumber(Integer paymentNumber) {
+            this.paymentNumber = paymentNumber;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof PaymentId)) return false;
+            PaymentId that = (PaymentId) o;
+            return Objects.equals(contract, that.contract) &&
+                    Objects.equals(paymentNumber, that.paymentNumber);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(contract, paymentNumber);
+        }
+    }
+
+    @EmbeddedId
+    private PaymentId id;
+
+    @Column(name = "payment_sum", nullable = false)
     private BigDecimal paymentSum;
 
-    private PaymentStatus status;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private PaymentStatus status = PaymentStatus.NOT_PAID;
 
     public Payment() {
-        this.status = PaymentStatus.NOT_PAID;
     }
 
-    public Payment(String contractNumber, int paymentNumber, BigDecimal paymentSum) {
-        this.contractNumber = contractNumber;
-        this.paymentNumber = paymentNumber;
+    public Payment(LeasingContract contract, Integer paymentNumber, BigDecimal paymentSum) {
+        this.id = new PaymentId(contract, paymentNumber);
         this.paymentSum = paymentSum;
-        this.status = PaymentStatus.NOT_PAID;
     }
 
-    // Геттеры и сеттеры
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    // Геттеры/сеттеры
+    public PaymentId getId() {
+        return id;
+    }
 
-    public String getContractNumber() { return contractNumber; }
-    public void setContractNumber(String contractNumber) { this.contractNumber = contractNumber; }
+    public void setId(PaymentId id) {
+        this.id = id;
+    }
 
-    public int getPaymentNumber() { return paymentNumber; }
-    public void setPaymentNumber(int paymentNumber) { this.paymentNumber = paymentNumber; }
+    public LeasingContract getContract() {
+        return id != null ? id.getContract() : null;
+    }
 
-    public BigDecimal getPaymentSum() { return paymentSum; }
-    public void setPaymentSum(BigDecimal paymentSum) { this.paymentSum = paymentSum; }
+    public Integer getPaymentNumber() {
+        return id != null ? id.getPaymentNumber() : null;
+    }
 
-    public PaymentStatus getStatus() { return status; }
-    public void setStatus(PaymentStatus status) { this.status = status; }
+    public BigDecimal getPaymentSum() {
+        return paymentSum;
+    }
+
+    public void setPaymentSum(BigDecimal paymentSum) {
+        this.paymentSum = paymentSum;
+    }
+
+    public PaymentStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(PaymentStatus status) {
+        this.status = status;
+    }
 }
 
