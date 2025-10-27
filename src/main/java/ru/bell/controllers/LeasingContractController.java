@@ -3,6 +3,7 @@ package ru.bell.controllers;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.bell.dto.request.LeasingContractRequest;
 import ru.bell.dto.response.LeasingContractResponse;
@@ -11,6 +12,7 @@ import ru.bell.services.LeasingContractService;
 
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -26,17 +28,23 @@ public class LeasingContractController {
 
     // POST /api/contracts - создать договор
     @PostMapping
-    public LeasingContractResponse createContract(@Valid @RequestBody LeasingContractRequest request) {
+    public ResponseEntity<Map<String, String>> createContract(@Valid @RequestBody LeasingContractRequest request) {
         logger.info("POST /api/contracts - создание договора. Клиент: {}, Авто: {}",
                 request.getClientPassport(), request.getCarVin());
-        LeasingContract contract = leasingContractService.createLeasingContract(
+
+        leasingContractService.createLeasingContract(
                 request.getClientPassport(),
                 request.getCarVin(),
                 request.getInitialPayment(),
                 request.getContractDuration(),
                 request.getInterestRate()
         );
-        return new LeasingContractResponse(contract);
+
+        return ResponseEntity.accepted()
+                .body(Map.of(
+                        "status", "принято в обработку",
+                        "message", "Договор поставлен в очередь на создание"
+                ));
     }
 
     // GET /api/contracts/active - активные договоры

@@ -3,6 +3,7 @@ package ru.bell.controllers;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.bell.dto.request.CarRequest;
 import ru.bell.dto.response.CarResponse;
@@ -11,6 +12,7 @@ import ru.bell.model.enums.CarStatus;
 import ru.bell.services.CarService;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -27,19 +29,25 @@ public class CarController {
 
     // POST /api/cars - добавить автомобиль
     @PostMapping
-    public CarResponse addCar(@Valid @RequestBody CarRequest request) {
+    public ResponseEntity<Map<String, String>> addCar(@Valid @RequestBody CarRequest request) {
         logger.info("POST /api/cars - создание автомобиля: {}", request.getVin());
-        // Преобразуем DTO в Entity
+
         Car car = new Car(
                 request.getVin(),
                 request.getBrand(),
                 request.getModel(),
                 request.getYearOfManufacture(),
                 request.getPrice(),
-                CarStatus.AVAILABLE  // статус по умолчанию
+                CarStatus.AVAILABLE
         );
-        Car savedCar = carService.addCar(car);
-        return new CarResponse(savedCar);
+
+        carService.addCar(car);
+
+        return ResponseEntity.accepted()
+                .body(Map.of(
+                        "status", "принято в обработку",
+                        "message", "Автомобиль поставлен в очередь на создание"
+                ));
     }
 
 

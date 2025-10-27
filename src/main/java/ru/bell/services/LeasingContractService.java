@@ -6,16 +6,15 @@ import ru.bell.dto.response.LeasingContractResponse;
 import ru.bell.model.Car;
 import ru.bell.model.Client;
 import ru.bell.model.LeasingContract;
-import ru.bell.model.Payment;
 import ru.bell.model.enums.CarStatus;
 import ru.bell.model.enums.ContractStatus;
 import ru.bell.repositories.LeasingContractRepositoryJpa;
 import ru.bell.repositories.LeasingContractRepositoryJson;
 
-import ru.bell.repositories.PaymentRepositoryJpa;
+
+import ru.bell.services.rabbitmq.RabbitMQSender;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -26,26 +25,27 @@ public class LeasingContractService {
     private final LeasingContractRepositoryJson leasingContractRepositoryJson;
     private final CarService carService;
     private final ClientService clientService;
-    private final PaymentRepositoryJpa paymentRepositoryJpa;
+    private final RabbitMQSender rabbitMQSender;
+
     private final Object numberLock = new Object();
 
     public LeasingContractService(LeasingContractRepositoryJpa leasingContractRepositoryJpa,
                                   LeasingContractRepositoryJson leasingContractRepositoryJson,
                                   CarService carService,
                                   ClientService clientService,
-                                  PaymentRepositoryJpa paymentRepositoryJpa) {
+                                  RabbitMQSender rabbitMQSender) {
         this.leasingContractRepositoryJpa = leasingContractRepositoryJpa;
         this.leasingContractRepositoryJson = leasingContractRepositoryJson;
         this.carService = carService;
         this.clientService = clientService;
-        this.paymentRepositoryJpa = paymentRepositoryJpa;
+        this.rabbitMQSender = rabbitMQSender;
     }
 
 
 
-    public LeasingContract createLeasingContract(String clientPassport, String carVin,
-                                                 BigDecimal initialPayment, int contractDuration,
-                                                 int interestRate) {
+    public void createLeasingContract(String clientPassport, String carVin,
+                                      BigDecimal initialPayment, int contractDuration,
+                                      int interestRate) {
         Client client = clientService.findClientByPassport(clientPassport);
         Car car = carService.findCarByVin(carVin);
 
@@ -58,29 +58,11 @@ public class LeasingContractService {
         String contractNumber = generateContractNumber();
 
         LeasingContract leasingContract = new LeasingContract(contractNumber, car, client,
-                contractDuration, initialPayment, interestRate, ContractStatus.ACTIVE, new ArrayList<>());
+                contractDuration, initialPayment, interestRate, ContractStatus.ACTIVE, null);
 
         leasingContract.generatePaymentSchedule();
 
-        // 1. Сохраняем контракт (без платежей)
-        LeasingContract savedContract = leasingContractRepositoryJpa.save(leasingContract);
-
-        // 2. Сохраняем платежи (теперь контракт уже есть в БД)
-        for (Payment payment : leasingContract.getPaymentSchedule()) {
-            paymentRepositoryJpa.save(payment);
-        }
-
-        carService.updateCarStatus(car.getVINNumber(), CarStatus.LEASED);
-
-        // 3. Загружаем контракт с платежами
-        LeasingContract fullContract = leasingContractRepositoryJpa.findById(savedContract.getContractNumber())
-                .orElseThrow(() -> new IllegalStateException("Контракт не найден"));
-
-        // 4. Сохраняем в JSON (преобразуем в DTO только для JSON)
-        LeasingContractResponse jsonDto = new LeasingContractResponse(fullContract);
-        leasingContractRepositoryJson.save(jsonDto);
-
-        return fullContract;
+        rabbitMQSender.sendContractMessage(leasingContract);
     }
 
 

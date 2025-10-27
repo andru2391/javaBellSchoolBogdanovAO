@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.bell.model.Client;
 import ru.bell.repositories.ClientRepositoryJpa;
+import ru.bell.services.rabbitmq.RabbitMQSender;
 
 import java.util.List;
 
@@ -12,26 +13,24 @@ import java.util.List;
 public class ClientService {
 
     private final ClientRepositoryJpa clientRepository;
+    private final RabbitMQSender rabbitMQSender;
 
-    public ClientService(ClientRepositoryJpa clientRepository) {
+    public ClientService(ClientRepositoryJpa clientRepository, RabbitMQSender rabbitMQSender) {
         this.clientRepository = clientRepository;
+        this.rabbitMQSender = rabbitMQSender;
     }
 
-    public Client addClient(Client client) {
+
+
+    public void addClient(Client client) {
         if (!isValidPassport(client.getPassportNumber())) {
             throw new IllegalArgumentException("Невалидный номер паспорта: " + client.getPassportNumber());
         }
 
-        if (!isValidPhone(client.getTelephoneNumber())) {
-            throw new IllegalArgumentException("Невалидный номер телефона: " + client.getTelephoneNumber());
-        }
-
-        if (!isPassportUnique(client.getPassportNumber())) {
-            throw new IllegalArgumentException("Паспорт не уникален: " + client.getPassportNumber());
-        }
-
-        return clientRepository.save(client);
+        rabbitMQSender.sendClientMessage(client);
     }
+
+
 
     public Client findClientByPassport(String passportNumber) {
         return clientRepository.findByPassportNumber(passportNumber).orElse(null);

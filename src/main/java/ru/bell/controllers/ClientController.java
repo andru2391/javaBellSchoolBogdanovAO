@@ -3,6 +3,7 @@ package ru.bell.controllers;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.bell.dto.request.ClientRequest;
 import ru.bell.dto.response.ClientResponse;
@@ -10,6 +11,7 @@ import ru.bell.model.Client;
 import ru.bell.services.ClientService;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -24,18 +26,25 @@ public class ClientController {
     }
 
     // POST /api/clients - добавить клиента
+    // POST /api/clients - добавить клиента (асинхронно)
     @PostMapping
-    public ClientResponse addClient(@Valid @RequestBody ClientRequest request) {
+    public ResponseEntity<Map<String, String>> addClient(@Valid @RequestBody ClientRequest request) {
         logger.info("POST /api/clients - создание клиента: {} ({})",
                 request.getFullName(), request.getPassportNumber());
-        // Преобразуем DTO в Entity
+
         Client client = new Client(
                 request.getPassportNumber(),
                 request.getFullName(),
                 request.getTelephoneNumber()
         );
-        Client savedClient = clientService.addClient(client);
-        return new ClientResponse(savedClient);
+
+        clientService.addClient(client);
+
+        return ResponseEntity.accepted()
+                .body(Map.of(
+                        "status", "принято в обработку",
+                        "message", "Клиент поставлен в очередь на создание"
+                ));
     }
 
     @GetMapping("/{id}")

@@ -3,6 +3,7 @@ package ru.bell.controllers;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ru.bell.dto.request.PaymentRequest;
 import ru.bell.dto.response.PaymentResponse;
@@ -10,6 +11,7 @@ import ru.bell.model.Payment;
 import ru.bell.services.PaymentService;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -25,15 +27,21 @@ public class PaymentController {
 
     // POST /api/payments - зарегистрировать платеж
     @PostMapping
-    public PaymentResponse registerPayment(@Valid @RequestBody PaymentRequest request) {
+    public ResponseEntity<Map<String, String>> registerPayment(@Valid @RequestBody PaymentRequest request) {
         logger.info("POST /api/payments - регистрация платежа. Договор: {}, Платеж: {}, Сумма: {}",
                 request.getContractNumber(), request.getPaymentNumber(), request.getAmount());
-        Payment payment = paymentService.registerPayment(
+
+        paymentService.registerPayment(
                 request.getContractNumber(),
                 request.getPaymentNumber(),
                 request.getAmount()
         );
-        return new PaymentResponse(payment);
+
+        return ResponseEntity.accepted()
+                .body(Map.of(
+                        "status", "принято в обработку",
+                        "message", "Платеж поставлен в очередь на обработку"
+                ));
     }
 
     // GET /api/payments/contract/{number} - платежи по договору
