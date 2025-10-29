@@ -4,7 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.bell.model.Client;
 import ru.bell.repositories.ClientRepositoryJpa;
-import ru.bell.services.rabbitmq.RabbitMQSender;
+import ru.bell.services.kafka.KafkaSender;
 
 import java.util.List;
 
@@ -13,11 +13,11 @@ import java.util.List;
 public class ClientService {
 
     private final ClientRepositoryJpa clientRepository;
-    private final RabbitMQSender rabbitMQSender;
+    private final KafkaSender kafkaSender;
 
-    public ClientService(ClientRepositoryJpa clientRepository, RabbitMQSender rabbitMQSender) {
+    public ClientService(ClientRepositoryJpa clientRepository, KafkaSender kafkaSender) {
         this.clientRepository = clientRepository;
-        this.rabbitMQSender = rabbitMQSender;
+        this.kafkaSender = kafkaSender;
     }
 
 
@@ -27,7 +27,7 @@ public class ClientService {
             throw new IllegalArgumentException("Невалидный номер паспорта: " + client.getPassportNumber());
         }
 
-        rabbitMQSender.sendClientMessage(client);
+        kafkaSender.sendClientMessage(client);
     }
 
 

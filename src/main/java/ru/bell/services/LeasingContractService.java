@@ -12,7 +12,7 @@ import ru.bell.repositories.LeasingContractRepositoryJpa;
 import ru.bell.repositories.LeasingContractRepositoryJson;
 
 
-import ru.bell.services.rabbitmq.RabbitMQSender;
+import ru.bell.services.kafka.KafkaSender;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -25,7 +25,7 @@ public class LeasingContractService {
     private final LeasingContractRepositoryJson leasingContractRepositoryJson;
     private final CarService carService;
     private final ClientService clientService;
-    private final RabbitMQSender rabbitMQSender;
+    private final KafkaSender kafkaSender;
 
     private final Object numberLock = new Object();
 
@@ -33,12 +33,12 @@ public class LeasingContractService {
                                   LeasingContractRepositoryJson leasingContractRepositoryJson,
                                   CarService carService,
                                   ClientService clientService,
-                                  RabbitMQSender rabbitMQSender) {
+                                  KafkaSender kafkaSender) {
         this.leasingContractRepositoryJpa = leasingContractRepositoryJpa;
         this.leasingContractRepositoryJson = leasingContractRepositoryJson;
         this.carService = carService;
         this.clientService = clientService;
-        this.rabbitMQSender = rabbitMQSender;
+        this.kafkaSender = kafkaSender;
     }
 
 
@@ -62,7 +62,7 @@ public class LeasingContractService {
 
         leasingContract.generatePaymentSchedule();
 
-        rabbitMQSender.sendContractMessage(leasingContract);
+        kafkaSender.sendContractMessage(leasingContract);
     }
 
 

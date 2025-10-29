@@ -5,7 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.bell.model.Car;
 import ru.bell.model.enums.CarStatus;
 import ru.bell.repositories.CarRepositoryJpa;
-import ru.bell.services.rabbitmq.RabbitMQSender;
+import ru.bell.services.kafka.KafkaSender;
 
 import java.util.List;
 
@@ -14,12 +14,12 @@ import java.util.List;
 public class CarService {
 
     private final CarRepositoryJpa carRepository;
-    private final RabbitMQSender rabbitMQSender;
+    private final KafkaSender kafkaSender;
 
 
-    public CarService(CarRepositoryJpa carRepository, RabbitMQSender rabbitMQSender) {
+    public CarService(CarRepositoryJpa carRepository, KafkaSender kafkaSender) {
         this.carRepository = carRepository;
-        this.rabbitMQSender = rabbitMQSender;
+        this.kafkaSender = kafkaSender;
     }
 
     public void addCar(Car newCar) {
@@ -27,7 +27,7 @@ public class CarService {
             throw new IllegalArgumentException("Невалидный VIN: " + newCar.getVINNumber());
         }
 
-        rabbitMQSender.sendCarMessage(newCar);
+        kafkaSender.sendCarMessage(newCar);
     }
 
     // Получить все автомобили

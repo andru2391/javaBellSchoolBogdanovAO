@@ -2,13 +2,12 @@ package ru.bell.services;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.bell.dto.response.LeasingContractResponse;
-import ru.bell.model.LeasingContract;
 import ru.bell.model.Payment;
 import ru.bell.model.enums.PaymentStatus;
 import ru.bell.repositories.LeasingContractRepositoryJson;
 import ru.bell.repositories.PaymentRepositoryJpa;
-import ru.bell.services.rabbitmq.RabbitMQSender;
+import ru.bell.services.kafka.KafkaSender;
+
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,16 +18,16 @@ public class PaymentService {
 
     private final PaymentRepositoryJpa paymentRepository;
     private final LeasingContractService leasingContractService;
-    private final RabbitMQSender rabbitMQSender;
+    private final KafkaSender kafkaSender;
 
 
     public PaymentService(PaymentRepositoryJpa paymentRepository,
                           LeasingContractService leasingContractService,
                           LeasingContractRepositoryJson leasingContractRepositoryJson,
-                          RabbitMQSender rabbitMQSender) {
+                          KafkaSender kafkaSender) {
         this.paymentRepository = paymentRepository;
         this.leasingContractService = leasingContractService;
-        this.rabbitMQSender = rabbitMQSender;
+        this.kafkaSender = kafkaSender;
     }
 
 
@@ -47,7 +46,7 @@ public class PaymentService {
             throw new IllegalArgumentException("Сумма платежа не соответствует требуемой: " + payment.getPaymentSum());
         }
 
-        rabbitMQSender.sendPaymentMessage(payment);
+        kafkaSender.sendPaymentMessage(payment);
     }
 
 

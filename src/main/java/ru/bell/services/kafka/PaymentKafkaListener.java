@@ -1,8 +1,8 @@
-package ru.bell.services.rabbitmq;
+package ru.bell.services.kafka;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.bell.model.Payment;
@@ -13,23 +13,23 @@ import ru.bell.services.LeasingContractService;
 import java.util.List;
 
 @Service
-public class PaymentMessageListener {
+public class PaymentKafkaListener {
 
-    private static final Logger logger = LoggerFactory.getLogger(PaymentMessageListener.class);
+    private static final Logger logger = LoggerFactory.getLogger(PaymentKafkaListener.class);
     private final PaymentRepositoryJpa paymentRepository;
     private final LeasingContractService leasingContractService;
 
-    public PaymentMessageListener(PaymentRepositoryJpa paymentRepository,
-                                  LeasingContractService leasingContractService) {
+    public PaymentKafkaListener(PaymentRepositoryJpa paymentRepository,
+                                LeasingContractService leasingContractService) {
         this.paymentRepository = paymentRepository;
         this.leasingContractService = leasingContractService;
     }
 
-    @RabbitListener(queues = "${rabbitmq.payment.queue}")
+    @KafkaListener(topics = "${kafka.topic.payments}", groupId = "payments-group")
     @Transactional
     public void processPaymentMessage(Payment payment) {
         try {
-            logger.info("Обработка платежа: договор {}, платеж {}",
+            logger.info("Обработка платежа из Kafka: договор {}, платеж {}",
                     payment.getContract().getContractNumber(), payment.getPaymentNumber());
 
             if (!leasingContractService.contractExists(payment.getContract().getContractNumber())) {

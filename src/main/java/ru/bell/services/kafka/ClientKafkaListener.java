@@ -1,28 +1,28 @@
-package ru.bell.services.rabbitmq;
+package ru.bell.services.kafka;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.bell.model.Client;
 import ru.bell.repositories.ClientRepositoryJpa;
 
 @Service
-public class ClientMessageListener {
+public class ClientKafkaListener {
 
-    private static final Logger logger = LoggerFactory.getLogger(ClientMessageListener.class);
+    private static final Logger logger = LoggerFactory.getLogger(ClientKafkaListener.class);
     private final ClientRepositoryJpa clientRepository;
 
-    public ClientMessageListener(ClientRepositoryJpa clientRepository) {
+    public ClientKafkaListener(ClientRepositoryJpa clientRepository) {
         this.clientRepository = clientRepository;
     }
 
-    @RabbitListener(queues = "${rabbitmq.client.queue}")
+    @KafkaListener(topics = "${kafka.topic.clients}", groupId = "clients-group")
     @Transactional
     public void processClientMessage(Client client) {
         try {
-            logger.info("Обработка клиента: {}", client.getPassportNumber());
+            logger.info("Обработка клиента из Kafka: {}", client.getPassportNumber());
 
             if (clientRepository.existsByPassportNumber(client.getPassportNumber())) {
                 logger.error("Клиент с паспортом {} уже существует", client.getPassportNumber());
@@ -33,7 +33,7 @@ public class ClientMessageListener {
             logger.info("Клиент сохранен в базу данных: {}", savedClient.getId());
 
         } catch (Exception e) {
-            logger.error("Ошибка обработки клиента: {}", client.getPassportNumber(), e);
+            logger.error("Ошибка при обработке клиента: {}", client.getPassportNumber(), e);
         }
     }
 }
